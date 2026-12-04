@@ -197,3 +197,9 @@ Blender-authored unit models landed through the day: spearman, archer, lantern-b
 
 - Update ~11 PM: Development remains paused since Nov 19 at ael's call. Main tip is 84b0532 (Daily log: Dec 3). Last game commit is still a8b1d77 (Carry Warpkeep gameplay and reliability patterns into Nullmere); no new Claude pushes since Nov 19.
 - CI: the CI and Realm rules runs on a8b1d77 both finished green. No CI or Realm rules run on 84b0532.
+
+## 2026-12-04
+
+- Development remains paused since Nov 19 at ael's call. Main tip is 8821394 (Daily log: Dec 3). Last game commit is still a8b1d77 (Carry Warpkeep gameplay and reliability patterns into Nullmere); no new Claude pushes since Nov 19.
+- CI: the CI and Realm rules runs on a8b1d77 both finished green. No CI or Realm rules run on 8821394.
+- Still open: the ad blocker is not yet called done; on-device Apple model answers and the companion app on a real iPhone remain unverified on hardware.
