@@ -202,6 +202,11 @@ export async function open(context, url) {
   return { page, failed, blocked: () => failed.filter((failure) => failure.error === 'net::ERR_BLOCKED_BY_CLIENT').map((failure) => failure.url) };
 }
 
+/** Escape data for a double-quoted HTML attribute in a fixture. */
+export function htmlAttribute(value) {
+  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
 /**
  * Markup that asks for these addresses a moment after the page has begun,
  * as images. For tests that read Chrome's count of what was blocked:
@@ -211,7 +216,10 @@ export async function open(context, url) {
  * blocked is not in doubt, only that count.
  */
 export function later(urls) {
-  return `<script>setTimeout(() => { for (const url of ${JSON.stringify(urls)}) document.body.appendChild(new Image()).src = url; }, 80);</script>`;
+  return `<script data-urls="${htmlAttribute(JSON.stringify(urls))}">{
+    const urls = JSON.parse(document.currentScript.dataset.urls);
+    setTimeout(() => { for (const url of urls) document.body.appendChild(new Image()).src = url; }, 80);
+  }</script>`;
 }
 
 /**

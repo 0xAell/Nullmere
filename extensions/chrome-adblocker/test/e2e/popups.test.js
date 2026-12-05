@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { build } from '../../tools/build.js';
-import { complaints, launch, open, root, startServer, until } from './harness.js';
+import { complaints, htmlAttribute, launch, open, root, startServer, until } from './harness.js';
 
 let server;
 let browser;
@@ -68,7 +68,7 @@ async function opening(host, body, act, { grace = 500 } = {}) {
   return kept === null ? { closed: true } : { kept };
 }
 
-const link = (url) => `<a id="go" target="_blank" href="${url}">a link that opens a tab</a>`;
+const link = (url) => `<a id="go" target="_blank" href="${htmlAttribute(url)}">a link that opens a tab</a>`;
 // Pressed from inside the page, and not waited on: Playwright's own click
 // waits for the tab it opens, and can wait for ever on one closed at once.
 const click = (page) => page.evaluate(() => void setTimeout(() => document.getElementById('go').click(), 0));
@@ -81,12 +81,15 @@ test('a tab opened straight to a pop-up address is closed; one opened to any oth
 
 test('a window opened by script is closed too: straight there, opened empty and sent there, or by way of another page', async () => {
   const target = server.url('popup-only.test', '/landing');
-  const button = (script) => `<button id="go" onclick="${script}">open</button>`;
-  assert.deepEqual(await opening('news.test', button(`window.open('${target}')`), click), { closed: true });
-  assert.deepEqual(await opening('news.test', button(`const made = window.open('about:blank'); setTimeout(() => { made.location = '${target}'; }, 150)`), click), { closed: true }, 'opened empty, then sent there');
+  const button = (url, openBlank = false) => {
+    const action = openBlank ? "const made = window.open('about:blank'); setTimeout(() => { made.location = this.dataset.url; }, 150)" : 'window.open(this.dataset.url)';
+    return `<button id="go" data-url="${htmlAttribute(url)}" onclick="${action}">open</button>`;
+  };
+  assert.deepEqual(await opening('news.test', button(target), click), { closed: true });
+  assert.deepEqual(await opening('news.test', button(target, true), click), { closed: true }, 'opened empty, then sent there');
   // By way of a page that sends it on once it has loaded.
-  server.page('plain.test', '/out', `<!doctype html><body><script>setTimeout(() => { location.href = ${JSON.stringify(target)}; }, 100);</script></body>`);
-  assert.deepEqual(await opening('news.test', button(`window.open('${server.url('plain.test', '/out')}')`), click, { grace: 3000 }), { closed: true }, 'by way of another page');
+  server.page('plain.test', '/out', `<!doctype html><body data-url="${htmlAttribute(target)}"><script>setTimeout(() => { location.href = document.body.dataset.url; }, 100);</script></body>`);
+  assert.deepEqual(await opening('news.test', button(server.url('plain.test', '/out')), click, { grace: 3000 }), { closed: true }, 'by way of another page');
 });
 
 test('a pop-up filter is for the pages it names, of other sites where it says so, and an exception takes it back', async () => {
@@ -154,7 +157,7 @@ test('a page that opens a tab and sends its own to a pop-up address has its own 
   const ad = server.url('popup-only.test', '/under');
   // As a tab-under does: what was asked for opened in a new tab, and the
   // page's own tab sent to an ad a moment after.
-  const sending = (to) => `<a id="go" target="_blank" href="${article}" onclick="setTimeout(() => { location.href = '${to}'; }, 50)">read on</a>`;
+  const sending = (to) => `<a id="go" target="_blank" href="${htmlAttribute(article)}" data-url="${htmlAttribute(to)}" onclick="setTimeout(() => { location.href = this.dataset.url; }, 50)">read on</a>`;
   server.page('news.test', '/under', `<!doctype html><title>under</title><body>${sending(ad)}</body>`);
   const under = server.url('news.test', '/under');
   const { page } = await open(browser.context, under);
