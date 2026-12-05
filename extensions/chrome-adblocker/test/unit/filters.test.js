@@ -9,10 +9,11 @@ test('comments, headers and blank lines are nothing', () => {
 });
 
 test('a blocking filter keeps its pattern and has the default types', () => {
-  const filter = parseLine('||Ads.Example.com^');
+  const filter = parseLine('||LocalHost^');
   assert.equal(filter.kind, 'network');
   assert.equal(filter.exception, false);
-  assert.equal(filter.pattern, '||ads.example.com^', 'lower case unless match-case');
+  assert.equal(filter.regex, false);
+  assert.equal(filter.pattern, '||localhost^', 'lower case unless match-case');
   assert.deepEqual([filter.types, filter.notTypes, filter.thirdParty, filter.domains], [[], [], null, null]);
 });
 

@@ -233,6 +233,8 @@ test('an address pattern means as a regular expression what it means to Adblock 
   assert.ok(!matches('||www.google.*/search?', 'https://www.google.co.uk/maps'));
   assert.ok(matches('||bing.com/search?', 'https://www.bing.com/search?q=1'));
   assert.ok(!matches('||bing.com/search?', 'https://notbing.com/search?q=1'), '|| is the start of a host or a dot in it');
+  assert.ok(matches('||ads.example.com^', 'https://ads.example.com/pixel'));
+  assert.ok(!matches('||ads.example.com^', 'https://adsxexample.com/pixel'), 'host separators are literal dots');
   assert.ok(matches('://192.168.', 'http://192.168.1.1/'));
   assert.ok(matches('|https://a.example^', 'https://a.example/x') && !matches('|https://a.example^', 'https://a.example.evil/'));
   assert.ok(matches('/end.html|', 'https://x.example/end.html') && !matches('/end.html|', 'https://x.example/end.html?x'));
