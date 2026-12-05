@@ -212,3 +212,6 @@ Blender-authored unit models landed through the day: spearman, archer, lantern-b
 - Development remains paused since Nov 19 at ael's call. Main tip is c49d8b8 (Daily log: Dec 4). Last game commit is still a1b2a26 (Update Playwright to patch its bundled Windows process launcher (#4)); no new Claude pushes since Nov 19.
 - CI: the CI run on 74f94e2 finished green; the Realm rules run on a8b1d77 finished green. No CI or Realm rules run on c49d8b8.
 - Still open: the ad blocker is not yet called done; on-device Apple model answers and the companion app on a real iPhone remain unverified on hardware.
+
+- Update ~11 PM: Development remains paused since Nov 19 at ael's call. Main tip is still 6a4c197 (Merge pull request #5 from 0xAell/codex/harden-adblocker-test-fixtures).
+- CI: the CI run on 74f94e2 finished green; the Realm rules run on a8b1d77 finished green. No CI or Realm rules run on 6a4c197.
