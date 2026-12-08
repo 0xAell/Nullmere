@@ -239,3 +239,6 @@ Blender-authored unit models landed through the day: spearman, archer, lantern-b
 - Development remains paused since Nov 19 at ael's call. Main tip is 6ff1959 (Daily log: Dec 7). Last game commit is still 827e4ae (Merge pull request #6 from 0xAell/codex/security-2026-12-07-serde-json); no new Claude pushes since Nov 19.
 - CI: the CI run on 74f94e2 finished green; the Realm rules run on 827e4ae finished green. No CI or Realm rules run on 6ff1959.
 - Still open: the ad blocker is not yet called done; on-device Apple model answers and the companion app on a real iPhone remain unverified on hardware.
+
+- Update ~11 PM: Development remains paused since Nov 19 at ael's call. Main tip is 3bc8ebf (Daily log: Dec 8). Last game commit is still 827e4ae (Merge pull request #6 from 0xAell/codex/security-2026-12-07-serde-json); no new Claude pushes since Nov 19.
+- CI: the CI run on 74f94e2 finished green; the Realm rules run on 827e4ae finished green. No CI or Realm rules run on 3bc8ebf.
