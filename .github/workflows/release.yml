@@ -47,8 +47,9 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       # The version comes from the tag, so the tag must be one, v1.2.3: the
@@ -140,7 +141,7 @@ jobs:
         run: scripts/verify-release.sh "$DMG" "$VERSION"
 
       - name: Keep the disk image
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nullmere-online-release
           path: |

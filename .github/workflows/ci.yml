@@ -66,9 +66,6 @@ jobs:
     # macOS 26 and Xcode 26: the launcher needs the Foundation Models
     # framework, and its tests only run on the OS they target.
     runs-on: macos-26
-    # Write only to push the screenshots to the ci-shots branch.
-    permissions:
-      contents: write
     # The tests alone take some twenty-five to thirty minutes now that the
     # world's models, motes and lights are rendered on the GPU; then the
     # bundle, the release rehearsal and the screenshots of the game and the
@@ -81,7 +78,9 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Show toolchain
         run: |
@@ -193,7 +192,7 @@ jobs:
           ls -lh "$dmg"
 
       - name: Keep the disk image
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nullmere-online-dmg
           path: build/Nullmere-Online-*.dmg
@@ -242,28 +241,38 @@ jobs:
 
       - name: Keep the screenshots
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: screenshots
           path: build/*.png
           if-no-files-found: warn
 
-      # The screenshots, full size, on the ci-shots branch: one folder per
-      # run, so they can be fetched with git alone.
-      - name: Push the screenshots to ci-shots
+      - name: Compress the world preview
         if: always() && github.event_name == 'push'
-        env:
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RUN: ${{ github.run_number }}
-          SHA: ${{ github.sha }}
         run: |
           if [ -f build/preview/world.json ]; then gzip -9 -c build/preview/world.json > build/world.json.gz; fi
-          scripts/push-ci-shots.sh build
+
+      - name: Stage screenshots and measurements for ci-shots
+        if: always() && github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-shots-desktop
+          retention-days: 1
+          if-no-files-found: ignore
+          path: |
+            build/*.png
+            build/*.gif
+            build/test-times.txt
+            build/perf.json
+            build/perf-check.log
+            build/world.json.gz
+            build/*.glb
+            build/models.txt
 
       # The score's themes and every cue, rendered by the tests, to be listened to.
       - name: Keep the sounds
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sounds
           path: build/sounds/*.wav
@@ -368,14 +377,13 @@ jobs:
     name: Accessibility audit
     runs-on: macos-26
     timeout-minutes: 40
-    # Write only to keep the phone's screenshot on the ci-shots branch.
-    permissions:
-      contents: write
     defaults:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Show toolchain
         run: xcodebuild -version
@@ -424,14 +432,14 @@ jobs:
           NULLMERE_REALM: http://127.0.0.1:3000/nullmere-ui
         run: scripts/smoke-test-companion.sh 2>&1 | tee build/smoke-companion.log
 
-      # Its screenshot beside the run's others on the ci-shots branch.
-      - name: Keep the phone's screenshot
+      - name: Stage the companion screenshots for ci-shots
         if: ${{ !cancelled() && github.event_name == 'push' && steps.companion.outcome == 'success' }}
-        env:
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RUN: ${{ github.run_number }}
-          SHA: ${{ github.sha }}
-        run: scripts/push-ci-shots.sh build/companion-shots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-shots-companion
+          path: build/companion-shots/*.png
+          retention-days: 1
+          if-no-files-found: ignore
 
       # Last, so a short read of the log holds it: what the audit and the
       # walk found, and how the tests ended.
@@ -454,3 +462,31 @@ jobs:
       - name: Texts measured
         if: always()
         run: grep -hoE "UITEXT.*" build/ui-test.log 2>/dev/null | cut -c1-150 | sort -u | head -n 110 || true
+
+  # The macOS tests and every pull request run with read-only credentials.
+  publish-shots:
+    name: Publish screenshots to ci-shots
+    needs: [macos, accessibility]
+    if: always() && !cancelled() && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ci-shots-*
+          path: build/ci-shots
+          merge-multiple: true
+      - name: Save available screenshots and measurements
+        env:
+          TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_number }}
+          SHA: ${{ github.sha }}
+        run: |
+          mkdir -p build/ci-shots
+          scripts/push-ci-shots.sh build/ci-shots
