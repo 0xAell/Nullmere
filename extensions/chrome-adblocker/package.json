@@ -17,6 +17,6 @@
     "check": "npm test && npm run build && npm run test:e2e"
   },
   "devDependencies": {
-    "playwright": "1.65.2"
+    "playwright": "1.66.0"
   }
 }
