@@ -6,11 +6,11 @@
 
 <p align="center">
   A persistent strategy MMO for the Mac, on a still black lake under the moon.<br>
-  <a href="https://github.com/ael-dev3/Nullmere/releases/tag/trailer"><b>Watch the trailer</b></a>
+  <a href="https://github.com/0xAell/Nullmere/releases/tag/trailer"><b>Watch the trailer</b></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/ael-dev3/Nullmere/releases/tag/trailer"><img src="docs/images/seat-at-night.jpg" width="820" alt="A House's seat at night: a walled keep with lit windows and pink-roofed towers, its town and fields about it"></a>
+  <a href="https://github.com/0xAell/Nullmere/releases/tag/trailer"><img src="docs/images/seat-at-night.jpg" width="820" alt="A House's seat at night: a walled keep with lit windows and pink-roofed towers, its town and fields about it"></a>
 </p>
 
 Nullmere Online is one world shared by everyone who plays it, kept in real
@@ -38,8 +38,8 @@ Website: [nullmere.online](https://nullmere.online).
 
 A minute and fifty-nine seconds of the game's own world at night, drawn by its
 own renderers and scored by its own synthesiser, with nothing of the
-interface over it: [the trailer](https://github.com/ael-dev3/Nullmere/releases/tag/trailer)
-(1920 by 1080 at sixty frames a second, [MP4](https://github.com/ael-dev3/Nullmere/releases/download/trailer/nullmere-trailer.mp4)).
+interface over it: [the trailer](https://github.com/0xAell/Nullmere/releases/tag/trailer)
+(1920 by 1080 at sixty frames a second, [MP4](https://github.com/0xAell/Nullmere/releases/download/trailer/nullmere-trailer.mp4)).
 
 <p align="center">
   <img src="docs/images/battle.jpg" width="49%" alt="A battle at night: riders in a House's pink charge between lines of spears and bows">
@@ -55,7 +55,7 @@ Xcode 26 or later to build. Commanders take counsel through Apple's
 framework, so the game runs only where that model does.
 
 ```sh
-git clone https://github.com/ael-dev3/Nullmere.git
+git clone https://github.com/0xAell/Nullmere.git
 cd Nullmere
 scripts/serve-realm.sh nullmere   # SpacetimeDB on this Mac, with the realm published to it
 make play                         # the launcher; its Play enters that realm
