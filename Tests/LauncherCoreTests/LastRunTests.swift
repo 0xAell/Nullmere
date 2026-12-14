@@ -117,7 +117,7 @@ final class LastRunTests: XCTestCase {
             macOS keeps its own report in Console, under Crash Reports.
             """)
         let address = try XCTUnwrap(mishap.reportAddress(timeZone: utc))
-        XCTAssertTrue(address.absoluteString.hasPrefix("https://github.com/ael-dev3/Nullmere/issues/new?"))
+        XCTAssertTrue(address.absoluteString.hasPrefix("https://github.com/0xAell/Nullmere/issues/new?"))
         let items = URLComponents(url: address, resolvingAgainstBaseURL: false)?.queryItems ?? []
         XCTAssertEqual(items.first { $0.name == "title" }?.value, "Nullmere Online 1.2.0 stopped in the world")
         XCTAssertEqual(items.first { $0.name == "body" }?.value, report)

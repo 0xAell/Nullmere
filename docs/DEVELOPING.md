@@ -175,7 +175,7 @@ The news lives in this repository, in [`news/news.json`](../news/news.json):
       "date": "2026-10-24",
       "title": "A full moon over Nullmere",
       "body": "A few sentences, up to 280 characters.",
-      "link": "https://github.com/ael-dev3/Nullmere"
+      "link": "https://github.com/0xAell/Nullmere"
     }
   ]
 }
@@ -273,7 +273,7 @@ what moves in them and the score are `Sources/NullmereTrailer` (tested on
 Linux too); the drawing and the writing, `Tests/TrailerRenderTests`. The
 Trailer workflow renders it whenever they change and publishes it, with a
 sheet of stills from it, as the assets of the `trailer` pre-release:
-https://github.com/ael-dev3/Nullmere/releases/download/trailer/nullmere-trailer.mp4
+https://github.com/0xAell/Nullmere/releases/download/trailer/nullmere-trailer.mp4
 (the stills: `nullmere-trailer-stills.jpg` beside it).
 
 ## Models made in Blender

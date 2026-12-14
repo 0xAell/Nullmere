@@ -1,6 +1,6 @@
 [Adblock Plus 2.0]
 ! Title: Stillwater supplement
-! Homepage: https://github.com/ael-dev3/Nullmere/tree/main/extensions/chrome-adblocker
+! Homepage: https://github.com/0xAell/Nullmere/tree/main/extensions/chrome-adblocker
 ! Licence: AGPL-3.0-only, as the rest of Nullmere Stillwater
 !
 ! Nullmere Stillwater's own short list, beside EasyList and EasyPrivacy:

@@ -127,7 +127,7 @@ extension NewsFeed {
             date: NewsDate(year: 2026, month: 10, day: 27)!,
             title: "Still water",
             body: "The lake has gone dead still. It holds the full moon whole and gives back every star above it, black glass from shore to shore. On the map, too, the water lies unmoving, a black mirror for the moon and every star.",
-            link: URL(string: "https://github.com/ael-dev3/Nullmere")
+            link: URL(string: "https://github.com/0xAell/Nullmere")
         ),
         NewsItem(
             id: "twelve-seats",
@@ -141,7 +141,7 @@ extension NewsFeed {
             date: NewsDate(year: 2026, month: 10, day: 24)!,
             title: "A full moon over the Nullmere",
             body: "The launcher now opens on the lake under a full moon. The water moves, the stars flicker, and now and then one falls. Play, News, Settings and Repository live here while the first realm is shaped.",
-            link: URL(string: "https://github.com/ael-dev3/Nullmere")
+            link: URL(string: "https://github.com/0xAell/Nullmere")
         ),
         NewsItem(
             id: "apple-intelligence",
@@ -155,7 +155,7 @@ extension NewsFeed {
             date: NewsDate(year: 2026, month: 10, day: 24)!,
             title: "Out of Warpkeep",
             body: "Nullmere Online keeps Warpkeep's universe and principles, and leaves its Farcaster identity behind. The notes on what carries over are in the repository.",
-            link: URL(string: "https://github.com/ael-dev3/Nullmere/blob/main/docs/warpkeep-carryover.md")
+            link: URL(string: "https://github.com/0xAell/Nullmere/blob/main/docs/warpkeep-carryover.md")
         ),
     ])
 }

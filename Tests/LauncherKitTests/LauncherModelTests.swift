@@ -384,7 +384,7 @@ final class LauncherModelTests: XCTestCase {
         XCTAssertEqual(model.mishapSelection, 1)
         model.handle(.confirm)
         XCTAssertEqual(opened.count, 1)
-        XCTAssertTrue(opened.first?.absoluteString.hasPrefix("https://github.com/ael-dev3/Nullmere/issues/new?") == true)
+        XCTAssertTrue(opened.first?.absoluteString.hasPrefix("https://github.com/0xAell/Nullmere/issues/new?") == true)
         XCTAssertEqual(model.screen, .mishap, "Still on the page, to go on from")
         model.handle(.right)
         model.handle(.right)

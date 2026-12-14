@@ -93,12 +93,12 @@ external studies that informed their design.
 >
 > The open decisions at the end were settled that way.
 
-Nullmere grows out of [Warpkeep](https://github.com/ael-dev3/Warpkeep), a
+Nullmere grows out of [Warpkeep](https://github.com/0xAell/Warpkeep), a
 persistent browser strategy game built around Farcaster identity. Warpkeep's
 development halted on 17 October 2026 and its source was published for reuse.
 This note records what Nullmere keeps, what it adapts and what it leaves behind.
 It is based on a read of Warpkeep at
-[`dffe544`](https://github.com/ael-dev3/Warpkeep/tree/dffe5442db5713b2d99c3fef658b49565b8548eb).
+[`dffe544`](https://github.com/0xAell/Warpkeep/tree/dffe5442db5713b2d99c3fef658b49565b8548eb).
 
 **In one paragraph:** keep the universe, the premise and the principles. Keep
 SpacetimeDB as the authority, along with Warpkeep's pure 0.4 rules core and the
@@ -123,15 +123,15 @@ those 4X pillars are new work for Nullmere.
 ## Licensing: what Nullmere may copy
 
 - **Code** is Apache-2.0
-  ([LICENSE](https://github.com/ael-dev3/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/LICENSE)).
+  ([LICENSE](https://github.com/0xAell/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/LICENSE)).
   Copied files keep their license notice and should say they were changed.
 - **Original assets and creative documentation**, including lore, manifests and
   AI-assisted work, are dedicated to CC0 1.0 from 17 October 2026
-  ([ASSET-REUSE.md](https://github.com/ael-dev3/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/ASSET-REUSE.md)).
+  ([ASSET-REUSE.md](https://github.com/0xAell/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/ASSET-REUSE.md)).
   No permission or attribution is needed. The dedication covers only rights the
   owner controls.
 - **Third-party and externally governed material keeps its own terms**
-  ([ASSETS-LICENSE.md](https://github.com/ael-dev3/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/ASSETS-LICENSE.md)).
+  ([ASSETS-LICENSE.md](https://github.com/0xAell/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/ASSETS-LICENSE.md)).
   Concretely:
   - The menu and Lowlands scores were project-provided with unresolved source
     rights.
@@ -145,7 +145,7 @@ those 4X pillars are new work for Nullmere.
     with mixed source terms.
 
   Check an asset's dated provenance record before reusing it.
-- **Names.** Warpkeep's [trademark note](https://github.com/ael-dev3/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/TRADEMARKS.md)
+- **Names.** Warpkeep's [trademark note](https://github.com/0xAell/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/TRADEMARKS.md)
   reserves the Warpkeep name, logos and domain. Nullmere has its own name, and
   in-world names such as the Hegemony and the regions are original creative
   documentation (CC0).
@@ -162,10 +162,10 @@ texts are the canonical ones.
 **Keep:**
 
 - **The promise.** "A real person, a permanent keep, and a world worth
-  returning to" ([product direction](https://github.com/ael-dev3/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/docs/design/warpkeep-direction.md)).
+  returning to" ([product direction](https://github.com/0xAell/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/docs/design/warpkeep-direction.md)).
   For Nullmere the person is pseudonymous, but still real and still singular.
 - **The Hegemony as a fiction with explicit limits.** The
-  [Social Contract](https://github.com/ael-dev3/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/public/social-contract/index.html)
+  [Social Contract](https://github.com/0xAell/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/public/social-contract/index.html)
   frames admission as a covenant: "The gates do not open for the many. They
   open for the sworn." Its articles fit a small, curated community whose
   politics and drama are the point:
@@ -200,7 +200,7 @@ obvious place to begin.
 ## Principles
 
 These carry over nearly word for word from Warpkeep's direction document and
-[AGENTS.md](https://github.com/ael-dev3/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/AGENTS.md):
+[AGENTS.md](https://github.com/0xAell/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/AGENTS.md):
 
 - Judge additions by how they strengthen choices, progress and the desire to
   return, not by feature count or code volume.
@@ -234,8 +234,8 @@ These carry over nearly word for word from Warpkeep's direction document and
 
 **Carries over:** the 0.4 economic heartbeat,
 **gather → choose → build → benefit → return**
-([gameplay spec](https://github.com/ael-dev3/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/docs/superpowers/specs/2026-09-05-warpkeep-0.4-gameplay-design.md),
-[`policy.ts`](https://github.com/ael-dev3/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/spacetimedb/gameplay04/policy.ts)):
+([gameplay spec](https://github.com/0xAell/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/docs/superpowers/specs/2026-09-05-warpkeep-0.4-gameplay-design.md),
+[`policy.ts`](https://github.com/0xAell/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/spacetimedb/gameplay04/policy.ts)):
 
 - **Resources:** Food, Wood, Stone and Gold.
 - **Workers:** each journey reserves capacity at a resource location. Cargo
@@ -262,7 +262,7 @@ institutions as possibilities. In Nullmere they become the pillars:
 - **Expand:** more than one keep, territory, and opening the sealed gates.
 - **Develop:** the economic loop above, extended.
 - **Diplomacy:** alliances, treaties and messaging. Warpkeep's never-activated
-  [Realm Chat V1 contract](https://github.com/ael-dev3/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/docs/design/realm-chat-v1-contract.md)
+  [Realm Chat V1 contract](https://github.com/0xAell/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/docs/design/realm-chat-v1-contract.md)
   is a ready base for rate limits, reports and moderation.
 - **War:** armies, conflict, and consequences that persist.
 - **Durable history:** a server-side chronicle of treaties, betrayals, sieges
@@ -280,13 +280,13 @@ Two models exist in Warpkeep:
   - A coast flood fill and a drainage graph with 12 rivers.
   - Digest-pinned resource-site catalogs: 24 gold mines, and 96 each of farms,
     logging camps and quarries.
-  - Code in [`spacetimedb/src/world.ts`](https://github.com/ael-dev3/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/spacetimedb/src/world.ts),
-    [`waterWorld.ts`](https://github.com/ael-dev3/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/spacetimedb/src/waterWorld.ts)
-    and [`src/game/map/`](https://github.com/ael-dev3/Warpkeep/tree/dffe5442db5713b2d99c3fef658b49565b8548eb/src/game/map).
+  - Code in [`spacetimedb/src/world.ts`](https://github.com/0xAell/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/spacetimedb/src/world.ts),
+    [`waterWorld.ts`](https://github.com/0xAell/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/spacetimedb/src/waterWorld.ts)
+    and [`src/game/map/`](https://github.com/0xAell/Warpkeep/tree/dffe5442db5713b2d99c3fef658b49565b8548eb/src/game/map).
 - **The Greater Realm.**
   - A 100k–150k-cell continent with 10 regions, built by a roughly
     12,000-line offline generator in
-    [`scripts/atlas/`](https://github.com/ael-dev3/Warpkeep/tree/dffe5442db5713b2d99c3fef658b49565b8548eb/scripts/atlas).
+    [`scripts/atlas/`](https://github.com/0xAell/Warpkeep/tree/dffe5442db5713b2d99c3fef658b49565b8548eb/scripts/atlas).
     The generator models pseudo-tectonics, erosion, Priority-Flood drainage,
     climate and biomes, with integer arithmetic throughout.
   - **The real atlas and its seeds are private and are not in the
@@ -299,7 +299,7 @@ Two models exist in Warpkeep:
   32-bit wrapping.
 - The region and gate structure, with the names above.
 - The public cell schema in
-  [`greaterRealmPublicContract.ts`](https://github.com/ael-dev3/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/src/greater-realm/greaterRealmPublicContract.ts).
+  [`greaterRealmPublicContract.ts`](https://github.com/0xAell/Warpkeep/blob/dffe5442db5713b2d99c3fef658b49565b8548eb/src/greater-realm/greaterRealmPublicContract.ts).
   It covers elevation, slope, biome, landform, hydrology, travel class and
   movement cost, and is a strong template for Nullmere's tile tables.
 - 15×15 axial-bin chunking with levels of detail.
@@ -324,7 +324,7 @@ TypeScript and pinned to `spacetimedb` 2.6.1. They are:
 
 **Carries over:**
 
-- [`spacetimedb/gameplay04/`](https://github.com/ael-dev3/Warpkeep/tree/dffe5442db5713b2d99c3fef658b49565b8548eb/spacetimedb/gameplay04),
+- [`spacetimedb/gameplay04/`](https://github.com/0xAell/Warpkeep/tree/dffe5442db5713b2d99c3fef658b49565b8548eb/spacetimedb/gameplay04),
   about 2,300 lines. It imports no SpacetimeDB, browser or Farcaster code,
   and reaches storage through interfaces. It provides:
   - deterministic Worker journeys;

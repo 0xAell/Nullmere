@@ -53,7 +53,7 @@ final class NewsDownloaderTests: XCTestCase {
     }
 
     func testTheFeedIsMainsUnlessABuildForTestingSaysOtherwise() {
-        XCTAssertEqual(NewsDownloader.mainFeedURL.absoluteString, "https://raw.githubusercontent.com/ael-dev3/Nullmere/main/news/news.json")
+        XCTAssertEqual(NewsDownloader.mainFeedURL.absoluteString, "https://raw.githubusercontent.com/0xAell/Nullmere/main/news/news.json")
         let key = "NULLMERE_NEWS_URL"
         let saved = ProcessInfo.processInfo.environment[key]
         defer { if let saved { setenv(key, saved, 1) } else { unsetenv(key) } }
@@ -61,8 +61,8 @@ final class NewsDownloaderTests: XCTestCase {
         XCTAssertEqual(NewsDownloader.feedURL, NewsDownloader.mainFeedURL)
         setenv(key, "http://plain.test/news.json", 1)
         XCTAssertEqual(NewsDownloader.feedURL, NewsDownloader.mainFeedURL, "Only https")
-        setenv(key, "https://raw.githubusercontent.com/ael-dev3/Nullmere/branch/news/news.json", 1)
-        XCTAssertEqual(NewsDownloader.feedURL.absoluteString, "https://raw.githubusercontent.com/ael-dev3/Nullmere/branch/news/news.json")
+        setenv(key, "https://raw.githubusercontent.com/0xAell/Nullmere/branch/news/news.json", 1)
+        XCTAssertEqual(NewsDownloader.feedURL.absoluteString, "https://raw.githubusercontent.com/0xAell/Nullmere/branch/news/news.json")
     }
 }
 

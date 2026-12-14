@@ -30,7 +30,7 @@ export const LIMITS = {
 };
 
 /** The extension's own list, built beside those lists/sources.json names. */
-const OWN = { id: 'stillwater', title: 'Stillwater supplement', file: 'stillwater.txt', homepage: 'https://github.com/ael-dev3/Nullmere/tree/main/extensions/chrome-adblocker' };
+const OWN = { id: 'stillwater', title: 'Stillwater supplement', file: 'stillwater.txt', homepage: 'https://github.com/0xAell/Nullmere/tree/main/extensions/chrome-adblocker' };
 
 const count = (map) => Object.fromEntries([...map].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
 

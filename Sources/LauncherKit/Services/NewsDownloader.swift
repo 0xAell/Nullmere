@@ -2,7 +2,7 @@ import Foundation
 
 /// Downloads `news/news.json` from the repository's main branch.
 enum NewsDownloader {
-    static let mainFeedURL = URL(string: "https://raw.githubusercontent.com/ael-dev3/Nullmere/main/news/news.json")!
+    static let mainFeedURL = URL(string: "https://raw.githubusercontent.com/0xAell/Nullmere/main/news/news.json")!
 
     /// The feed on `main`. Debug builds can read another `https` feed with
     /// NULLMERE_NEWS_URL, such as a branch's copy, so CI can check the whole

@@ -99,7 +99,7 @@ public struct Mishap: Equatable, Sendable {
     /// Where the report goes: a new issue in the game's repository, written
     /// for the keeper to read before sending.
     public func reportAddress(timeZone: TimeZone = .current) -> URL? {
-        var parts = URLComponents(string: "https://github.com/ael-dev3/Nullmere/issues/new")
+        var parts = URLComponents(string: "https://github.com/0xAell/Nullmere/issues/new")
         parts?.queryItems = [URLQueryItem(name: "title", value: "Nullmere Online \(mark.version) stopped \(mark.place.words)"),
                              URLQueryItem(name: "body", value: report(timeZone: timeZone))]
         return parts?.url
