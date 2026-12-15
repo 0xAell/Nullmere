@@ -12,41 +12,47 @@
 # REALM_HOST is where the server answers (http://127.0.0.1:3000),
 # REALM_SERVER what its CLI calls it (REALM_HOST unless the CLI runs
 # elsewhere), REALM_DB the database published, afresh each time
-# (nullmere-check).
+# (unique locally, nullmere-check on the GitHub runner).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+. scripts/local-realm.sh
 HOST="${REALM_HOST:-http://127.0.0.1:3000}"
 SERVER="${REALM_SERVER:-$HOST}"
-DB="${REALM_DB:-nullmere-check}"
+default_db="nullmere-check-$(date +%s)-$$"
+[ "${GITHUB_ACTIONS:-}" != true ] || default_db=nullmere-check
+DB="${REALM_DB:-$default_db}"
+realm_address "$HOST" "$DB"
+[ "$SERVER" = "$HOST" ] || [ "$SERVER" = local ] || realm_error "Use REALM_HOST or the local CLI server."
 SPACETIME="${SPACETIME:-spacetime}"
 WASM="${REALM_WASM:-$PWD/realm/target/wasm32-unknown-unknown/release/realm.wasm}"
 
 echo "== The rules' tests"
-(cd realm && cargo test --quiet)
+(cd realm && cargo test --locked --quiet)
 
 echo "== The rules at a thousand players, in release"
-(cd realm && cargo test --quiet --release --test scale -- --ignored --nocapture)
+(cd realm && cargo test --locked --quiet --release --test scale -- --ignored --nocapture)
 
 echo "== The module, built"
-(cd realm && cargo build --quiet --release --target wasm32-unknown-unknown)
+(cd realm && cargo build --locked --quiet --release --target wasm32-unknown-unknown)
 ls -l realm/target/wasm32-unknown-unknown/release/realm.wasm
 
-if ! curl -s -o /dev/null -X POST "$HOST/v1/identity"; then
+if ! realm_ping "$HOST"; then
     echo "== Starting SpacetimeDB"
     mkdir -p build
     # shellcheck disable=SC2086
-    (nohup $SPACETIME start > build/realm-check-server.log 2>&1 &)
+    (nohup $SPACETIME start --listen-addr "127.0.0.1:${HOST##*:}" --non-interactive > build/realm-check-server.log 2>&1 &)
     for _ in $(seq 1 60); do
-        curl -s -o /dev/null -X POST "$HOST/v1/identity" && break
+        realm_ping "$HOST" && break
         sleep 1
     done
-    curl -s -o /dev/null -X POST "$HOST/v1/identity" || { echo "error: SpacetimeDB didn't start; see build/realm-check-server.log" >&2; exit 1; }
+    realm_ping "$HOST" || { echo "error: SpacetimeDB didn't start; see build/realm-check-server.log" >&2; exit 1; }
 fi
 
+realm_require_new "$HOST" "$DB"
 echo "== Publishing $DB"
 # shellcheck disable=SC2086
-$SPACETIME publish --server "$SERVER" --bin-path "$WASM" --yes --delete-data "$DB" | tail -2
+$SPACETIME publish --server "$SERVER" --bin-path "$WASM" --yes --delete-data=never "$DB" | tail -2
 
 echo "== Playing it through"
 python3 -I - "$HOST" "$DB" "$SPACETIME" "$SERVER" <<'PY'
