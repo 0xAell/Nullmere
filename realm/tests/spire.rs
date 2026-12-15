@@ -127,6 +127,56 @@ fn members_give_toward_their_alliances_moonspire_and_a_stage_paid_for_is_raised_
 }
 
 #[test]
+fn one_last_moonsalt_starts_the_third_stage_and_both_givers_share_the_win() {
+    let (mut db, players, cities) = realm_of(&["Ada", "Bryn"], &[], &[]);
+    let (ada, bryn) = (players[0], players[1]);
+    let alliance = alliance_of(&db, ada);
+    let balance = |db: &Mem, city| rules::goods(&rules::grown(&Table::<Stock>::get(db, city).unwrap(), db.clock));
+    let pool = |spire: &Spire| Goods::of(spire.grain, spire.timber, spire.stone, spire.moonsalt);
+    let timers = |db: &Mem| db.timers.values().filter(|t| t.kind == rules::TIMER_SPIRE && t.subject == alliance).count();
+    for stage in 1..=2 {
+        pay_stage(&mut db, ada, stage);
+        wait(&mut db, catalog::spire_seconds(stage));
+    }
+
+    // Ada covers every good except moonsalt. Bryn can give just the missing good.
+    let cost = catalog::spire_cost(3);
+    let bulk = Goods { moonsalt: 0, ..cost };
+    let ada_before = balance(&db, cities[0].id);
+    let bryn_before = balance(&db, cities[1].id);
+    let waiting = db.call(|db| rules::give_to_spire(db, ada, bulk)).unwrap();
+    assert_eq!((waiting.stage, pool(&waiting), waiting.rises_at, timers(&db)), (2, bulk, 0, 0));
+
+    let partial = Goods::of(0, 0, 0, cost.moonsalt - 1);
+    let short = db.call(|db| rules::give_to_spire(db, bryn, partial)).unwrap();
+    assert_eq!((pool(&short), short.rises_at, timers(&db)), (bulk.plus(partial), 0, 0));
+    assert_eq!(balance(&db, cities[1].id), bryn_before.minus(partial));
+
+    let last = Goods::of(0, 0, 0, 1);
+    let begun = db.call(|db| rules::give_to_spire(db, bryn, last)).unwrap();
+    assert_eq!(balance(&db, cities[0].id), ada_before.minus(bulk));
+    assert_eq!(balance(&db, cities[1].id), bryn_before.minus(partial.plus(last)));
+    assert_eq!(Table::<Gift>::get(&db, bryn).unwrap().given, cost.moonsalt);
+    assert_eq!((begun.stage, pool(&begun), timers(&db)), (2, Goods::NONE, 1));
+    assert_eq!(begun.rises_at, db.clock + catalog::spire_seconds(3));
+    assert_eq!(db.timers[&begun.timer].at, begun.rises_at);
+    wait(&mut db, catalog::spire_seconds(3));
+    assert_eq!((rules::spire_of(&db, alliance).stage, timers(&db)), (3, 0));
+
+    pay_stage(&mut db, bryn, 4);
+    wait(&mut db, catalog::spire_seconds(4));
+    pay_stage(&mut db, ada, 5);
+    wait(&mut db, catalog::spire_seconds(5) - 1);
+    assert_eq!(rules::season_now(&db).victor, 0);
+    wait(&mut db, 1);
+    assert_eq!((rules::spire_of(&db, alliance).stage, timers(&db)), (5, 0));
+    assert_eq!(rules::season_now(&db).victor, alliance);
+    for player in [ada, bryn] {
+        assert!(last_words(&db, player).contains("the first in the realm this season"));
+    }
+}
+
+#[test]
 fn what_is_given_beyond_a_stage_goes_toward_the_next_and_raises_it_in_turn() {
     let (mut db, players, _) = realm_of(&["Ada", "Bryn"], &[], &[]);
     let ada = players[0];

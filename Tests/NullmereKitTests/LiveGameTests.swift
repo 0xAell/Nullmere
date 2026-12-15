@@ -232,6 +232,21 @@ final class LiveGameTests: XCTestCase {
         .background(NullmereKit.Palette.panel)
     }
 
+    func testAllianceOffersOnlyTheMoonsaltStillNeededForStageThree() async {
+        var allied = rows()
+        allied["season"] = [[n(1), n(1_000), n(2_420_200), n(0), .string(""), n(0)]]
+        allied["spire"] = [[n(5), .string("Keepers of the Mere"), n(1), n(2), n(0), n(0), n(900_000), n(900_000), n(900_000), n(89_500)]]
+        for index in 1...4 { allied["my_stock"]?[0][index] = n(20_000) }
+        let (session, line) = await playing(allied)
+        line.clear()
+        await held(whole(.alliance, of: session).frame(width: LiveSidePanel.width - 28)) {
+            let offer = "Give 500 moonsalt to the Moonspire"
+            XCTAssertEqual(PressableButtons.actions.keys.filter { $0.hasSuffix("to the Moonspire") }, [offer])
+            XCTAssertTrue(PressableButtons.press(offer))
+        }
+        XCTAssertEqual(line.asked, ["give [0, 0, 0, 500] to the Moonspire"])
+    }
+
     /// The Lists in the Rankings part: her purse claimed, Bryn above her
     /// challenged and her band set anew; and, not yet entered, entered.
     func testTheListsAreEnteredChallengedAndPaidFromTheRankings() async throws {

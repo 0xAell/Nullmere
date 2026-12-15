@@ -703,6 +703,22 @@ public final class LiveSession {
     public func raiseWard(at hex: LiveHex) async { await ask { try await $0.raiseWard(at: hex) } }
     public func razeWard(_ ward: UInt64) async { await ask { try await $0.razeWard(ward) } }
     public func giveToLearning(topic: Int, _ goods: LiveGoods) async { await ask { try await $0.giveToLearning(topic: topic, goods) } }
+
+    /// Recheck the exact offer the player saw, including its destination.
+    public func giveToSpire(_ gift: LiveSpireGift) async {
+        guard asking == 0 else { return }
+        refresh()
+        guard phase == .playing, !reconnecting, world.spireGifts.contains(gift) else {
+            said = "Check the Moonspire again before giving."
+            return
+        }
+        if let reason = gift.shortage(in: world, at: now) {
+            said = reason
+            return
+        }
+        await giveToSpire(gift.goods)
+    }
+
     public func giveToSpire(_ goods: LiveGoods) async { await ask { try await $0.giveToSpire(goods) } }
     public func learnTalent(commander: UInt64, talent: Int) async { await ask { try await $0.learnTalent(commander: commander, talent: talent) } }
     public func forgetTalents(commander: UInt64) async { await ask { try await $0.forgetTalents(commander: commander) } }
