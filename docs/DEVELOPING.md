@@ -9,6 +9,7 @@ Building, testing, releasing and previewing the game, and where its code lives.
 - [News](#news)
 - [Previews](#previews)
 - [The trailer](#the-trailer)
+- [Live client tests](#live-client-tests) · [The realm](REALM.md)
 - [Layout](#layout)
 
 ## Building
@@ -17,16 +18,15 @@ The [README](../README.md#build-and-run) has the quick start. In more detail:
 
 - **From Xcode:** open the package with `open Package.swift`, choose the
   **NullmereLauncher** scheme and **My Mac**, then press ⌘R.
-- **A realm served on your own Mac**, for development:
-  `scripts/serve-realm.sh nullmere` starts SpacetimeDB and publishes
-  `realm/` to it, then `make play` (or
-  `NULLMERE_REALM=http://127.0.0.1:3000/nullmere swift run NullmereLauncher`)
-  opens the app and its Play enters it. A debug build takes the other
-  variables under [Debug builds](#debug-builds) too.
+- **Local game.** Run `make doctor` to check the tools, then `make dev`
+  to start or resume a [local world](REALM.md) and open the launcher.
+  In Xcode, set `NULLMERE_REALM=http://127.0.0.1:3000/nullmere` in the
+  Run scheme to use the same server. [Debug builds](#debug-builds)
+  accept additional overrides.
 - **As a double-clickable app:**
 
   ```sh
-  make app                          # or: scripts/build-app.sh
+  REALM_ADDRESS=http://127.0.0.1:3000/nullmere make app
   open "build/Nullmere Online.app"
   ```
 
@@ -44,12 +44,11 @@ secure timestamp, ready to notarize. `VERSION` sets the marketing version
 
 ### The phone
 
-Nullmere Companion, a player's iPhone app, is being rebuilt on the
-realm's client (docs/rework-plan.md, 3.5); the turn-based game's went
-with that game on 16 November. It comes into the realm as the player by
-the ten-letter code their Mac asks for (House, Today, Link a phone), keeping a key of
-its own in the phone's keychain, and shows their city, the task in hand,
-threats, what stands idle, armies out and the day's chests.
+Nullmere Companion uses the same Swift realm client as the Mac. In
+**House → Today → Link a phone**, request a one-time code, then enter
+it on the phone within ten minutes. Each device keeps its own key.
+For a local loopback server use the iOS Simulator on the same Mac.
+A physical phone needs a server it can reach independently.
 
     scripts/build-companion.sh            # for the iOS Simulator: build/companion/Nullmere Companion.app
     scripts/build-companion.sh --device   # for an iPhone, unsigned: a developer team signs it in Xcode
@@ -99,6 +98,9 @@ scripts/set-release-secrets.sh DeveloperID.p12 AuthKey_XXXXXXXXXX.p8 <issuer id>
 ## Tests and checks
 
 ```sh
+make check                 # script tests and locked native Rust tests, no server required
+realm/check.sh             # Rust, WebAssembly and HTTP playthrough on a disposable world
+scripts/check-counsel.sh   # opt in to an on-device Apple Intelligence check, see COUNSEL.md
 swift test                 # unit tests; on a Mac with Metal, the shader is also compiled on the GPU
 make check-shader          # compile the lake's and the map's shaders with the offline Metal compiler
 make smoke                 # build the app, open the launcher, check it starts and renders with Metal, take a screenshot
@@ -107,8 +109,8 @@ make smoke-realm           # publish realm/ to the SpacetimeDB server on this Ma
 scripts/ui-test.sh         # through Xcode's UI testing: every screen put to its accessibility audit, the map walked as VoiceOver walks it
 ```
 
-CI runs all of these but the voices on a macOS 26 runner for every pull request and every
-push to `main` or a working branch that touches the code, and keeps the
+The Mac workflow runs on macOS 26 for relevant pull requests and pushes.
+The realm workflow runs on Linux. Real on-device generation is opt-in. CI keeps the
 screenshots of the launcher, the realm's front door, the world and the
 phone, two seconds of the great battle and of the seat's town in motion as
 the world's renderer draws them (`world-battle-motion.gif`,
@@ -124,8 +126,8 @@ steward's, have no floor: CI runs both whole). What remains is mostly what a tes
 reach: `init(coder:)` stubs no window calls, SwiftUI state's initial values,
 the fallbacks drawn when Metal or sound fails, the live environment's
 closures (downloading the news, opening a link, quitting), trackpad
-gestures, and Apple's on-device model, which `scripts/check-on-mac.sh` asks
-on a Mac with Apple Intelligence. A few more are reached only by hand: a
+gestures and Apple's on-device model. To check a real reply, follow
+[the counsel guide](COUNSEL.md). A few more are reached only by hand: a
 menu's items, and VoiceOver's actions on the map (a test process has no
 assistive technology to build SwiftUI's accessibility tree for).
 
@@ -370,75 +372,23 @@ They are written as eight-bit blocks of differences in base64 Swift, read
 back exactly by `Recordings.decode` in `Sources/NullmereSound/Recordings.swift`.
 The files in `Recorded/` are generated: run the script again to change them.
 
-## The realm being rebuilt
+## Live client tests
 
-`realm/` is the game's rules as the rework plan has them
-([rework-plan.md](rework-plan.md), Phase 2): one persistent world on server
-time, the rules inside the SpacetimeDB module, no other server process.
-Play opens it; the turn-based game's module (`realm-server/`) and steward
-were deleted on 16 November, and its Swift rules follow (plan 3.4, step B).
-
-- `src/rows.rs` holds the tables: each a plain struct and a SpacetimeDB
-  table at once.
-- `src/rules/` holds every rule, written over `store::Db` and never over
-  the database itself.
-- `src/store.rs` is that interface and `Mem`, a store kept in memory with a
-  clock a test moves and timers it fires.
-- `src/module.rs` is the SpacetimeDB side: reducers that find who is
-  asking and hand the request to the rules, the one timer table, and the
-  views that show each player their own rows.
+[The realm guide](REALM.md) covers the local server, data preservation,
+the rules and their tests. For a Swift integration test, use a disposable
+name. This test joins players and changes the world.
 
 ```sh
-cd realm && cargo test                    # every rule, natively, in seconds
-realm/check.sh                            # the tests, the build to WebAssembly, and a play-through on a local SpacetimeDB
+trial="nullmere-client-$(date +%s)"
+scripts/serve-realm.sh --new "$trial"
+NULLMERE_REALM_CHECK="http://127.0.0.1:3000/$trial" swift test --filter NullmereLiveTests
 ```
 
-`realm/check.sh` needs `spacetime` on the PATH (it starts a server if none
-answers), or a server in a container: see its header. The Realm rules
-workflow runs it on every push that touches `realm/`.
-
-`Sources/NullmereLive` is its Swift client: the realm's tables as typed
-rows (`LiveSchema`, held to the module's source by `LiveSchemaTests`), the
-world as a subscription pushes it (`LiveWorld`), and each reducer as a call
-(`LiveClient`), a refusal thrown in the realm's own words. To play it
-through a server with the realm published:
-
-```sh
-spacetime publish --server local --bin-path realm/target/wasm32-unknown-unknown/release/realm.wasm --yes --delete-data nullmere-client
-spacetime call --server local nullmere-client set_pace 60     # the owner's alone: sixty times the written pace
-NULLMERE_REALM_CHECK=http://127.0.0.1:3000/nullmere-client swift test --filter NullmereLiveTests
-```
-
-At the written pace the test joins and builds; at thirty times or more it
-trains troops, sends an army to gather, and sends it against a barrow of
-the Unquiet as well. The Realm rules workflow's second job runs it so.
-
-`Sources/NullmereLive/LiveBook.swift` reads those rows into what a city
-screen lists (each building with what its next level costs and why it
-can't be raised yet, in the realm's own words). `Sources/NullmereLiveStage`
-is the player apart from any screen: `LiveWindow` turns the rows about a
-hex into what the world's renderer takes, `LiveSession` keeps the window
-about where the player looks, says what lies at a chosen hex
-(`LiveCard`) and hands what they ask to the realm, and `LiveDoor` keeps
-who they are between runs. All of it is tested on Linux over a stand-in
-line (`Tests/NullmereTestSupport/LiveSample.swift`).
-
-The Mac's screens over it are in `Sources/NullmereKit/Live`, and the
-launcher's Play enters it. A debug build may enter a realm served on the
-Mac, with a neighbourhood played into it first:
-
-```sh
-realm/people.py http://127.0.0.1:3000 nullmere-rebuilt 12 -- spacetime call --server local nullmere-rebuilt set_pace
-NULLMERE_REALM=http://127.0.0.1:3000/nullmere-rebuilt swift run NullmereLauncher
-```
-
-`realm/people.py` plays a number of players into a realm, each under an
-identity of their own, so there is a neighbourhood to look at.
-`scripts/smoke-test-rebuilt.sh` does both on a Mac and takes pictures
-(`build/rebuilt-*.png`); CI runs it on the Mac, pressing the launcher's
-Play into a realm served on the runner. The turn-based realm's own CI job,
-which tested and played the old module on Linux, retired on 16 November
-as the old game is deleted (docs/rework-plan.md, 3.4).
+To see a populated world from the launcher, start a server with
+`scripts/serve-realm.sh` and run `make smoke-realm`. This creates an
+unused database, plays twelve identities into it, launches the debug
+app with a test identity and captures `build/rebuilt-*.png`. Give
+`DATABASE` an unused name to return to it later with `make play`.
 
 ## Layout
 
@@ -448,6 +398,7 @@ Sources/
   LauncherCore/       Platform-independent logic: settings, navigation, news, model readiness, composition
   LauncherKit/        SwiftUI interface, Metal backdrop, services (on-device model, news)
   NullmereLauncher/   The Nullmere Online app's entry point
+  NullmereCompanion/  The iPhone app, device linking and its SwiftUI screens
   NullmereLand/       The land the world is drawn on, apart from the rules: hexes and their layout, the map and its terrain, cities, their works and stores, the kinds of company. Pure Swift
   NullmereModels/     The world's shapes: the land's relief and mesh, the models made in Blender read from their glTF files, and every other model built from solids in code, with the rigs that move them. Pure Swift
   NullmereWorld/      The world as the GPU draws it, apart from the GPU: the camera, the shaders' source, the frame's data. Pure Swift
