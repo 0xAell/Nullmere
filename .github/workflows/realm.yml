@@ -40,7 +40,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Build the realm module
-        run: (cd realm && cargo build --release --target wasm32-unknown-unknown)
+        run: (cd realm && cargo build --locked --release --target wasm32-unknown-unknown)
 
       - name: Publish
         env:
@@ -50,7 +50,7 @@ jobs:
           [ -n "$SPACETIME_TOKEN" ] || { echo "::error::Set the SPACETIME_TOKEN secret first: see the comment at the top of this workflow"; exit 1; }
           case "$DATABASE" in *[!a-z0-9-]*|"") echo "::error::The name may hold lowercase letters, digits and hyphens"; exit 1 ;; esac
           spacetime login --token "$SPACETIME_TOKEN"
-          spacetime publish --server maincloud --bin-path realm/target/wasm32-unknown-unknown/release/realm.wasm --yes "$DATABASE"
+          spacetime publish --server maincloud --bin-path realm/target/wasm32-unknown-unknown/release/realm.wasm --yes --delete-data=never "$DATABASE"
           echo "Published https://maincloud.spacetimedb.com/$DATABASE"
 
       # Published is live, or the run fails (plan 9.1): the realm is read
