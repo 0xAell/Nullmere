@@ -1,0 +1,28 @@
+# Editor defaults that match the conventions already used across the tree,
+# so new files and quick fixes keep the same whitespace. See
+# https://editorconfig.org for editor support.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Swift, the Rust realm, Python tools and shell scripts all indent by four.
+[*.{swift,rs,py,sh,toml}]
+indent_style = space
+indent_size = 4
+
+# Workflows and the Chrome extension's JavaScript indent by two.
+[*.{yml,yaml,js,mjs}]
+indent_style = space
+indent_size = 2
+
+# Make requires tabs before recipe lines.
+[Makefile]
+indent_style = tab
+
+# Two trailing spaces are a hard line break in Markdown.
+[*.md]
+trim_trailing_whitespace = false
