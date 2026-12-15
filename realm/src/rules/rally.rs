@@ -37,8 +37,13 @@ pub(super) enum Aim {
 
 /// The rally a player has an army in, if they have.
 fn rally_with(db: &impl Db, player: u64) -> Option<Rally> {
-    let march = Table::<March>::by(db, 0, player).into_iter().find(|march| march.kind == March::RALLY)?;
-    Table::<Rally>::get(db, Table::<Muster>::get(db, march.id)?.rally)
+    // An older army on its way home still has the rally order, but its muster has ended.
+    Table::<March>::by(db, 0, player).into_iter()
+        .filter(|march| march.kind == March::RALLY)
+        .find_map(|march| {
+            let muster = Table::<Muster>::get(db, march.id)?;
+            Table::<Rally>::get(db, muster.rally)
+        })
 }
 
 /// A rally's armies, its caller's first.

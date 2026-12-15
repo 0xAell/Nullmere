@@ -169,6 +169,31 @@ fn allies_join_a_rally_while_it_musters_and_no_one_else_does() {
 }
 
 #[test]
+fn a_returning_army_does_not_hide_a_new_muster() {
+    let (mut db, players, mut cities) = allies(&["Ada", "Bryn", "Cole"], &["Cole"]);
+    let (ada, bryn) = (players[0], players[1]);
+    cities[0].keep = 11; // Three march slots, so the limit on armies cannot mask a second rally.
+    db.update(cities[0].clone());
+    let barrow = barrow_near(&mut db, &cities[0], 1);
+    let first = db.call(|db| rules::call_rally(db, ada, Hex::unpacked(barrow.hex), &spears(1_000), 0)).unwrap();
+    db.call(|db| rules::join_rally(db, bryn, first.id, &spears(1_000), 0)).unwrap();
+    until(&mut db, first.sets_out);
+    let last = rally_march(&db, ada).unwrap().arrives.max(rally_march(&db, bryn).unwrap().arrives);
+    until(&mut db, last + catalog::FIGHT_SECONDS);
+    let returning = rally_march(&db, ada).unwrap();
+    assert_eq!(returning.state, March::RETURNING);
+    assert!(Table::<Muster>::get(&db, returning.id).is_none());
+
+    // Ada may join Bryn while her first army returns, but may neither join twice nor call another rally.
+    open_to_attack(&mut db, &cities[2], 500, 300_000);
+    let next = db.call(|db| rules::call_rally(db, bryn, Hex::unpacked(cities[2].hex), &spears(500), 0)).unwrap();
+    db.call(|db| rules::join_rally(db, ada, next.id, &spears(500), 0)).unwrap();
+    let other = barrow_near(&mut db, &cities[0], 1);
+    assert_eq!(db.call(|db| rules::call_rally(db, ada, Hex::unpacked(other.hex), &spears(100), 0)), Err(Refusal::AlreadyRallying));
+    assert_eq!(db.call(|db| rules::join_rally(db, ada, next.id, &spears(100), 0)), Err(Refusal::AlreadyRallying));
+}
+
+#[test]
 fn a_rally_no_one_joins_stands_down_when_the_muster_ends() {
     let (mut db, players, cities) = allies(&["Ada", "Bryn"], &[]);
     let ada = players[0];

@@ -30,9 +30,10 @@ alone won't distinguish you from another player.
 
 Your Mac keeps a key for this realm in Keychain. Return with the same Mac
 account and realm to continue. If you expected your city and see the name
-prompt, first check which realm the app opened. If the connection drops,
-the app tries to reconnect. If that fails, check that the server is running
-and choose **Try again**. Check your city before repeating an order.
+prompt, first check which realm the app opened. If updates pause, check
+that the server is running and let the app reconnect. If the app says it
+can't reach the realm, choose **Try again**. Wait for a fresh update before
+repeating an order.
 
 **Check the clock.** A new local world starts at 60× by default. A realm day
 then takes 24 real minutes, and a new city's three days of peace last only
@@ -147,7 +148,7 @@ your army free. Carts cannot be recalled.
 
 For a shared target, choose **Call a rally**. Allies join from **Alliance**
 before the muster ends. While the rally forms, the caller can choose
-**Cancel rally** and other members can choose **Leave rally**. A lone
+**Cancel rally** and other members can choose **Leave rally**. Both\ncontrols are also in **Alliance** if the target disappears. A lone
 caller stands down. After departure, recall is unavailable. The armies
 wait for the last one to arrive before fighting. A new truce can turn
 the rally back. A passage pact lets two alliances use each other's gates.

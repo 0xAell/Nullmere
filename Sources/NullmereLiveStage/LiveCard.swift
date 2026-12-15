@@ -143,8 +143,7 @@ extension LiveSession {
     private func rallyButton(at hex: LiveHex, why: String?) -> [LiveCard.Button] {
         guard world.myMembership != nil else { return [] }
         if let mine = world.myRally {
-            if mine.hex == hex, mine.state == LiveRally.mustering,
-               let army = world.marchLines().first(where: { $0.march.kind == LiveMarch.rally && $0.canRecall && world.musters[$0.id]?.rally == mine.id }) {
+            if mine.hex == hex, let army = world.formingRallyArmy {
                 return [.init(title: army.recallTitle, act: .recall(army.id), why: nil)]
             }
             return [.init(title: "Call a rally", act: .rally, why: "Your army is in a rally already: \(world.rallyWords(mine, at: now))")]

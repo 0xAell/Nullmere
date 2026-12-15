@@ -229,6 +229,15 @@ public struct LiveMarchLine: Equatable, Identifiable, Sendable {
 }
 
 extension LiveWorld {
+    /// The army can stand down while the rally is forming, even if
+    /// someone has already cleared its target from the map.
+    public var formingRallyArmy: LiveMarchLine? {
+        guard let mine = myRally, mine.state == LiveRally.mustering else { return nil }
+        return marchLines().first { line in
+            line.march.kind == LiveMarch.rally && line.canRecall && musters[line.id]?.rally == mine.id
+        }
+    }
+
     /// The highest level anything reaches, and the most soldiers a
     /// training building takes at a level, as the module's catalogue has
     /// them.

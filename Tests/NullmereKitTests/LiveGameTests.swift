@@ -1251,6 +1251,21 @@ final class LiveGameTests: XCTestCase {
         XCTAssertTrue(line.asked.isEmpty, "Counsel must never act on the realm.")
     }
 
+    func testRallyMemberCanWithdrawFromAllianceWhenTheTargetIsGone() async {
+        var rallied = rows()
+        rallied["barrow"] = []
+        rallied["march"]?[0][3] = n(LiveMarch.rally)
+        rallied["march"]?[0][4] = n(LiveMarch.mustering)
+        rallied["march"]?[0][6] = n(Int(LiveHex(q: 8, r: -2).packed))
+        rallied["my_musters"] = [[n(3), n(6), n(1), .bool(false)]]
+        let (session, line) = await playing(rallied)
+        XCTAssertEqual(session.world.formingRallyArmy?.id, 3)
+        await held(whole(.alliance, of: session).frame(width: LiveSidePanel.width - 28)) {
+            XCTAssertTrue(PressableButtons.press("Leave rally"))
+        }
+        XCTAssertEqual(line.asked, ["recall 3"])
+    }
+
     func testADebugRunIsShownIntoTheRebuiltRealm() async throws {
         // Named by the environment, or not at all.
         XCTAssertNil(OnlineShell.session(in: [:]))
