@@ -43,9 +43,8 @@ struct CompanionApp: App {
     static func session(at text: String) -> LiveSession {
         let address = LiveDoor.address(text) ?? LiveDoor.address(realmProper)!
         let server = address.server, database = address.database
-        let realm = "\(server.host() ?? server.absoluteString)/\(database)"
         return LiveSession(opening: {
-            try await LiveDoor.open(server: server, database: database, keeping: CompanionKeychain(realm: realm))
+            try await LiveDoor.open(server: server, database: database, keeping: CompanionKeychain(realm: address.identityKey))
         })
     }
 }
