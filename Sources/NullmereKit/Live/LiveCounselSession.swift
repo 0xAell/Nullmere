@@ -134,9 +134,10 @@ final class LiveCounselSession {
     private var heard: [String] = []
     /// Whether the model can be asked, and for a test a stand-in for it.
     private let availability: () -> SystemLanguageModel.Availability
-    private let speaker: ((String) async throws -> String)?
+    typealias Speaker = (String, LiveCounselBench) async throws -> String
+    private let speaker: Speaker?
 
-    init(counsel: LiveCounsel, availability: (() -> SystemLanguageModel.Availability)? = nil, speaker: ((String) async throws -> String)? = nil) {
+    init(counsel: LiveCounsel, availability: (() -> SystemLanguageModel.Availability)? = nil, speaker: Speaker? = nil) {
         commander = counsel.commander.id
         name = counsel.commander.name
         bench = LiveCounselBench(counsel)
@@ -164,18 +165,13 @@ final class LiveCounselSession {
         }
     }
 
-    /// The realm as it stands now, for the next question.
-    func renew(_ counsel: LiveCounsel) {
-        Task { await bench.renew(counsel) }
-    }
-
     private func add(_ kind: Line.Kind, _ text: String, command: LiveCommand? = nil) {
         made += 1
         lines.append(Line(id: made, kind: kind, text: text, command: command))
     }
 
     /// Asks the commander, in the player's own words.
-    func ask(_ words: String) {
+    func ask(_ words: String, in current: LiveCounsel? = nil) {
         let asked = words.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !asked.isEmpty, !answering else { return }
         if let unavailable {
@@ -184,7 +180,12 @@ final class LiveCounselSession {
         }
         add(.lord, asked)
         answering = true
-        Task { await answer(asked) }
+        Task {
+            // Only an accepted question may update the tools. Finish the
+            // update before the first look or proposal of this turn.
+            if let current { await bench.renew(current) }
+            await answer(asked)
+        }
     }
 
     private func answer(_ asked: String) async {
@@ -212,6 +213,9 @@ final class LiveCounselSession {
                 add(.deed, deed.title, command: deed)
             }
         } catch {
+            // Generation can fail after tools have already run. A deed
+            // proposed then must never appear under the next answer.
+            _ = await bench.taken()
             add(.trouble, LiveCounselSession.trouble(error))
         }
     }
@@ -219,7 +223,7 @@ final class LiveCounselSession {
     /// What the model, or its stand-in, says to some words.
     private func speak(_ words: String) async throws -> String {
         if let speaker {
-            return try await speaker(words)
+            return try await speaker(words, bench)
         }
         let session = try await modelSession()
         let response = try await session.respond(to: words, options: GenerationOptions(temperature: 0.6, maximumResponseTokens: 220))

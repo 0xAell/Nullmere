@@ -233,6 +233,10 @@ public struct LiveMarch: Equatable, Sendable, Identifiable {
     public static let returning = 3
     /// Fighting where it stands, at `to`, until `arrives`.
     public static let fighting = 4
+    /// Rally armies first assemble at home, then wait at the target for
+    /// everyone else to arrive.
+    public static let mustering = 5
+    public static let waiting = 6
 
     public let id: UInt64
     public let owner: UInt64
@@ -273,13 +277,16 @@ public struct LiveMarch: Equatable, Sendable, Identifiable {
         return min(max((seconds - Double(departed)) / whole, 0), 1)
     }
 
-    /// Whether it stands where it came to, at work or in a fight.
-    public var stands: Bool { state == LiveMarch.working || state == LiveMarch.fighting }
+    /// Whether it stands still rather than moving along its route.
+    public var stands: Bool {
+        state == LiveMarch.working || state == LiveMarch.fighting || state == LiveMarch.mustering || state == LiveMarch.waiting
+    }
 
     /// Where it is on the flat map at a moment: along its way at an even
     /// pace while it marches; at its site while it works there, or at its
     /// barrow while it fights.
     public func position(at seconds: Double) -> (x: Double, y: Double) {
+        if state == LiveMarch.mustering { return from.centre }
         guard !stands, route.count > 1 else { return (stands ? to : route.first ?? from).centre }
         let along = progress(at: seconds) * Double(route.count - 1)
         let step = min(Int(along), route.count - 2)

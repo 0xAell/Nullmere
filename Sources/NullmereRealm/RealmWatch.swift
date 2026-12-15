@@ -8,10 +8,16 @@ import FoundationNetworking
 public protocol RealmWatch: AnyObject, Sendable {
     /// Whether the word is coming: connected and subscribed.
     var isAlive: Bool { get }
+    /// A connection failed and no fresh snapshot has arrived since.
+    var reconnecting: Bool { get }
     /// The rows watched, as the word tells them, where it tells them: read
     /// rather than asked after while they are live.
     var mirror: SubscriptionMirror? { get }
     func stop()
+}
+
+extension RealmWatch {
+    public var reconnecting: Bool { false }
 }
 
 /// SpacetimeDB's subscriptions, as its JSON WebSocket protocol says them.
@@ -23,32 +29,6 @@ enum SpacetimeSubscription {
         let message: [String: Any] = ["Subscribe": ["query_strings": queries, "request_id": request]]
         let data = (try? JSONSerialization.data(withJSONObject: message, options: [.sortedKeys])) ?? Data()
         return String(decoding: data, as: UTF8.self)
-    }
-
-    enum Heard: Equatable {
-        /// The subscription took, or what it watches changed.
-        case changed
-        /// Something else: who the client is, or an answer to another question.
-        case other
-        /// The server refused the subscription.
-        case refused(String)
-    }
-
-    /// What a message from the server says, by its one top-level key.
-    static func heard(_ text: String) -> Heard {
-        guard let data = text.data(using: .utf8),
-              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let kind = object.keys.first
-        else { return .other }
-        switch kind {
-        case "InitialSubscription", "TransactionUpdate", "TransactionUpdateLight", "SubscribeApplied", "SubscribeMultiApplied":
-            return .changed
-        case "SubscriptionError":
-            let detail = (object[kind] as? [String: Any])?["error"] as? String
-            return .refused(detail ?? "The realm refused the subscription.")
-        default:
-            return .other
-        }
     }
 
     /// A database's subscription address: `ws` for `http`, `wss` for `https`.
@@ -73,12 +53,14 @@ final class SpacetimeWatch: RealmWatch, @unchecked Sendable {
     private let address: URL
     private let token: String
     private let queries: [String]
+    private let disconnected: @Sendable () -> Void
     private let changed: @Sendable () -> Void
     /// The rows the queries watch, kept as the server's messages tell them.
     private let rows: SubscriptionMirror
     var mirror: SubscriptionMirror? { rows }
     private let lock = NSLock()
-    private var alive = false
+    private let shutdown = DispatchSemaphore(value: 0)
+    private var retrying = false
     private var stopped = false
     private var plain: PlainWebSocket?
     private var system: AnyObject?
@@ -91,31 +73,29 @@ final class SpacetimeWatch: RealmWatch, @unchecked Sendable {
     private let throughTheSystem: Bool
 
     init(address: URL, token: String, queries: [String], tables: [String: SubscriptionMirror.Table] = SubscriptionMirror.realm,
-         throughTheSystem: Bool = false, changed: @escaping @Sendable () -> Void) {
+         throughTheSystem: Bool = false, disconnected: @escaping @Sendable () -> Void = {},
+         changed: @escaping @Sendable () -> Void) {
         self.address = address
         self.token = token
         self.queries = queries
         self.rows = SubscriptionMirror(tables: tables)
         self.throughTheSystem = throughTheSystem
+        self.disconnected = disconnected
         self.changed = changed
     }
 
-    var isAlive: Bool {
+    var isAlive: Bool { !isStopped && rows.isLive }
+
+    var reconnecting: Bool {
         lock.lock()
         defer { lock.unlock() }
-        return alive && !stopped
+        return retrying && !stopped
     }
 
     private var isStopped: Bool {
         lock.lock()
         defer { lock.unlock() }
         return stopped
-    }
-
-    private func setAlive(_ value: Bool) {
-        lock.lock()
-        alive = value
-        lock.unlock()
     }
 
     func start() {
@@ -125,13 +105,13 @@ final class SpacetimeWatch: RealmWatch, @unchecked Sendable {
     }
 
     func stop() {
-        rows.lost()
         lock.lock()
         stopped = true
-        alive = false
         let plain = self.plain
         let system = self.system
         lock.unlock()
+        rows.lost()
+        shutdown.signal()
         plain?.close()
         #if canImport(Darwin)
         (system as? URLSessionWebSocketTask)?.cancel(with: .goingAway, reason: nil)
@@ -140,58 +120,73 @@ final class SpacetimeWatch: RealmWatch, @unchecked Sendable {
         #endif
     }
 
-    /// Connects, listens until the line drops, and tries again.
+    /// Only a full subscription resets the backoff. An identity followed
+    /// by a refusal can happen on every attempt.
     private func keep() {
         var wait = SpacetimeWatch.firstRetry
         while !isStopped {
-            if listen() { wait = SpacetimeWatch.firstRetry }
-            setAlive(false)
-            rows.lost()
-            guard !isStopped else { return }
-            Thread.sleep(forTimeInterval: wait * Double.random(in: 0.8...1.2))
+            let before = rows.connection
+            listen()
+            if rows.connection != before { wait = SpacetimeWatch.firstRetry }
+            dropped()
+            let delay = wait * Double.random(in: 0.8...1.2)
+            if shutdown.wait(timeout: .now() + delay) == .success { return }
             wait = min(wait * 2, SpacetimeWatch.longestRetry)
         }
     }
 
-    /// One connection, listened to until it drops. True if it was heard from.
-    private func listen() -> Bool {
+    /// Notify once per interruption, including a failed first attempt.
+    func dropped() {
+        rows.lost()
+        lock.lock()
+        plain = nil
+        system = nil
+        let notify = !stopped && !retrying
+        retrying = true
+        lock.unlock()
+        if notify { disconnected() }
+    }
+
+    private func listen() {
         let headers = ["Authorization": "Bearer \(token)"]
         if address.scheme == "ws", !throughTheSystem {
             guard let socket = try? PlainWebSocket.open(address, protocols: [SpacetimeSubscription.protocolName], headers: headers) else {
-                return false
+                return
             }
             lock.lock()
             plain = socket
             lock.unlock()
             defer { socket.close() }
-            guard (try? socket.send(text: SpacetimeSubscription.subscribe(queries))) != nil else { return false }
-            var heard = false
+            guard !isStopped, (try? socket.send(text: SpacetimeSubscription.subscribe(queries))) != nil else { return }
             while !isStopped, let text = try? socket.receive() {
-                guard hear(text) else { return heard }
-                heard = true
+                guard hear(text) else { return }
             }
-            return heard
+            return
         }
         #if canImport(Darwin)
-        return listenThroughTheSystem(headers: headers)
-        #else
-        return false
+        listenThroughTheSystem(headers: headers)
         #endif
     }
 
-    /// Tells of a message; false if the realm refused the subscription.
-    private func hear(_ text: String) -> Bool {
-        switch SpacetimeSubscription.heard(text) {
+    /// A bad update or refusal ends this connection. The next one starts
+    /// from a new snapshot. Never publish a message that raced with stop.
+    func hear(_ text: String) -> Bool {
+        guard !isStopped else { return false }
+        switch rows.receive(text) {
         case .changed:
-            // The rows first, in the order the server sent them; then the
-            // word that they changed.
-            rows.apply(text)
-            setAlive(true)
+            lock.lock()
+            let closed = stopped
+            retrying = false
+            lock.unlock()
+            if closed {
+                rows.lost()
+                return false
+            }
             changed()
             return true
         case .other:
             return true
-        case .refused:
+        case .invalid, .refused:
             return false
         }
     }
@@ -203,7 +198,7 @@ final class SpacetimeWatch: RealmWatch, @unchecked Sendable {
     }
 
     /// The system's WebSockets, for `wss://`: a realm reached over TLS.
-    private func listenThroughTheSystem(headers: [String: String]) -> Bool {
+    private func listenThroughTheSystem(headers: [String: String]) {
         var request = URLRequest(url: address)
         request.setValue(SpacetimeSubscription.protocolName, forHTTPHeaderField: "Sec-WebSocket-Protocol")
         for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
@@ -211,8 +206,9 @@ final class SpacetimeWatch: RealmWatch, @unchecked Sendable {
         lock.lock()
         system = task
         lock.unlock()
-        task.resume()
         defer { task.cancel(with: .goingAway, reason: nil) }
+        guard !isStopped else { return }
+        task.resume()
         let sent = DispatchSemaphore(value: 0)
         let failed = Received()
         task.send(.string(SpacetimeSubscription.subscribe(queries))) { error in
@@ -220,8 +216,7 @@ final class SpacetimeWatch: RealmWatch, @unchecked Sendable {
             sent.signal()
         }
         sent.wait()
-        if case .failure = failed.result { return false }
-        var heard = false
+        if case .failure = failed.result { return }
         while !isStopped {
             let received = Received()
             let arrived = DispatchSemaphore(value: 0)
@@ -238,9 +233,7 @@ final class SpacetimeWatch: RealmWatch, @unchecked Sendable {
             @unknown default: text = ""
             }
             guard hear(text) else { break }
-            heard = true
         }
-        return heard
     }
     #endif
 }

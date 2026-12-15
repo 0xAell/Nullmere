@@ -12,7 +12,7 @@
 //! the gatherers keep); if they lose, the gatherers work on, the fewer
 //! for it. Each side is told, and each side's kills count to its fame.
 
-use super::{allied, at_truce, fallen, fight_learned, gathered_so_far, led, load, off_site, report, room_for_wounded, seen_by_leader, squads, turn_home, way_back, Refusal, MOST_ROUNDS};
+use super::{allied, at_truce, fallen, fight_learned, led, load, off_site, report, room_for_wounded, seen_by_leader, squads, turn_home, way_back, Refusal, MOST_ROUNDS};
 use crate::catalog::{self, Goods, Troops, Unit};
 use crate::hex::Hex;
 use crate::rows::{Db, Haul, March, Place, Player, Report, Site, Squad};
@@ -37,16 +37,22 @@ fn gathering_at(db: &impl Db, to: Hex) -> Option<(Site, March)> {
 /// of an alliance at truce with theirs. The site.
 pub(super) fn may_raid(db: &impl Db, player: u64, to: Hex) -> Result<Site, Refusal> {
     let (site, gatherers) = gathering_at(db, to).ok_or(Refusal::NoOneGathering)?;
-    if gatherers.owner == player {
+    may_strike(db, player, gatherers.owner)?;
+    Ok(site)
+}
+
+// The gatherers or the terms between the two players may change on the road.
+fn may_strike(db: &impl Db, player: u64, other: u64) -> Result<(), Refusal> {
+    if other == player {
         return Err(Refusal::OwnArmy);
     }
-    if allied(db, player, gatherers.owner) {
+    if allied(db, player, other) {
         return Err(Refusal::AllysArmy);
     }
-    if at_truce(db, player, gatherers.owner) {
+    if at_truce(db, player, other) {
         return Err(Refusal::AtTruce);
     }
-    Ok(site)
+    Ok(())
 }
 
 /// One side of a fight in the field: its squads, the best first, as
@@ -102,7 +108,7 @@ pub(super) fn raided(db: &mut impl Db, raiders: &mut March) {
     let now = db.now();
     let Some(site) = Table::<Site>::get(db, raiders.target) else { return };
     let Some(mut gatherers) = Table::<March>::get(db, site.gatherer)
-        .filter(|march| march.state == March::WORKING && march.owner != raiders.owner && !allied(db, raiders.owner, march.owner))
+        .filter(|march| march.state == March::WORKING && may_strike(db, raiders.owner, march.owner).is_ok())
     else {
         return;
     };
@@ -113,8 +119,8 @@ pub(super) fn raided(db: &mut impl Db, raiders: &mut March) {
         Site::STONE => "stone",
         _ => "moonsalt",
     };
-    // What the gatherers had gathered by the time the raiders fell on them.
-    let gathered = gathered_so_far(db, &gatherers);
+    // Work up to this moment counts the soldiers who are about to fall.
+    let capacity = load(db, &gatherers);
 
     let mut attacking = Side::of(db, raiders);
     let mut defending = Side::of(db, &gatherers);
@@ -139,7 +145,7 @@ pub(super) fn raided(db: &mut impl Db, raiders: &mut March) {
     let mut carried = Goods::NONE;
     if outcome.won {
         db.cancel(gatherers.timer);
-        let taken = off_site(db, &gatherers, gathered);
+        let taken = off_site(db, &gatherers, capacity);
         let all: u64 = taken.parts().iter().sum();
         let bearable = load(db, raiders);
         carried = Goods::from_parts(taken.parts().map(|part| if all > bearable { (part as u128 * bearable as u128 / all as u128) as u64 } else { part }));

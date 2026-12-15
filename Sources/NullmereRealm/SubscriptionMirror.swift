@@ -97,70 +97,120 @@ public final class SubscriptionMirror: @unchecked Sendable {
         return rows.mapValues { Array($0.values) }
     }
 
-    /// Takes a message from the server. True if it told the subscription's
-    /// rows: the first of them, or what a transaction changed.
+    /// Takes a message from the server. A broken update leaves the last
+    /// complete snapshot intact, but it cannot be extended until the server
+    /// sends a new initial subscription.
     @discardableResult
     public func apply(_ text: String) -> Bool {
-        guard let data = text.data(using: .utf8),
-              let message = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let kind = message.keys.first, let body = message[kind] as? [String: Any]
-        else { return false }
-        let changed: [Any]
-        var first = false
+        receive(text) == .changed
+    }
+
+    enum Receipt: Equatable {
+        case changed
+        case other
+        case refused(String)
+        case invalid
+    }
+
+    /// Parse the envelope once, for both the socket and the mirror.
+    func receive(_ text: String) -> Receipt {
+        let receipt = read(text)
+        switch receipt {
+        case .invalid, .refused: lost()
+        case .changed, .other: break
+        }
+        return receipt
+    }
+
+    private func read(_ text: String) -> Receipt {
+        guard let message = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
+              message.count == 1, let kind = message.keys.first else { return .invalid }
+        let body = message[kind] as? [String: Any]
+        let update: Any?
+        let first = kind == "InitialSubscription"
         switch kind {
         case "InitialSubscription":
-            changed = (body["database_update"] as? [String: Any])?["tables"] as? [Any] ?? []
-            first = true
+            update = body?["database_update"]
         case "TransactionUpdateLight":
-            changed = (body["update"] as? [String: Any])?["tables"] as? [Any] ?? []
+            update = body?["update"]
         case "TransactionUpdate":
-            // A transaction that failed changed nothing.
-            guard let committed = (body["status"] as? [String: Any])?["Committed"] as? [String: Any] else { return false }
-            changed = committed["tables"] as? [Any] ?? []
+            guard let status = body?["status"] as? [String: Any] else { return .invalid }
+            if status["Failed"] != nil || status["OutOfEnergy"] != nil { return .other }
+            update = status["Committed"]
+        case "SubscriptionError":
+            return .refused(body?["error"] as? String ?? "The realm refused the subscription.")
         default:
-            return false
+            return .other
         }
-        // Read before taking the lock: a message can be large.
-        var read: [(table: String, deletes: [[JSONValue]], inserts: [[JSONValue]])] = []
-        for case let entry as [String: Any] in changed {
-            guard let name = entry["table_name"] as? String, let table = tables[name] else { continue }
+        // Validate all watched rows before touching any table. In particular,
+        // never apply the deletion half of a replacement with a bad insert.
+        guard let changed = (update as? [String: Any])?["tables"] as? [[String: Any]] else { return .invalid }
+        var changes: [(name: String, key: Int, deletes: [[JSONValue]], inserts: [[JSONValue]])] = []
+        for entry in changed {
+            guard let name = entry["table_name"] as? String else { return .invalid }
+            guard let table = tables[name] else { continue }
+            guard let key = table.columns.firstIndex(of: table.key),
+                  let updates = entry["updates"] as? [[String: Any]] else { return .invalid }
             var deletes: [[JSONValue]] = [], inserts: [[JSONValue]] = []
-            for case let update as [String: Any] in entry["updates"] as? [Any] ?? [] {
-                deletes += (update["deletes"] as? [Any] ?? []).compactMap { Self.row($0, of: table) }
-                inserts += (update["inserts"] as? [Any] ?? []).compactMap { Self.row($0, of: table) }
+            for update in updates {
+                guard let removed = update["deletes"] as? [Any], let added = update["inserts"] as? [Any] else { return .invalid }
+                for value in removed {
+                    guard let row = Self.keyedRow(value, of: table, key: key) else { return .invalid }
+                    deletes.append(row)
+                }
+                for value in added {
+                    guard let row = Self.keyedRow(value, of: table, key: key, inserting: true) else { return .invalid }
+                    inserts.append(row)
+                }
             }
-            read.append((name, deletes, inserts))
+            changes.append((name, key, deletes, inserts))
         }
         lock.lock()
         defer { lock.unlock() }
+        guard first || live else { return .other }
         if first {
             rows = [:]
             live = true
             connections += 1
         }
-        for (name, deletes, inserts) in read {
-            guard let table = tables[name], let at = table.columns.firstIndex(of: table.key) else { continue }
+        for (name, key, deletes, inserts) in changes {
             var kept = rows[name] ?? [:]
-            for row in deletes where row.count > at { kept[Self.key(row[at])] = nil }
-            for row in inserts where row.count > at { kept[Self.key(row[at])] = row }
+            for row in deletes { kept[Self.key(row[key])] = nil }
+            for row in inserts { kept[Self.key(row[key])] = row }
             rows[name] = kept
         }
         heard += 1
-        return true
+        return .changed
+    }
+
+    private static func keyedRow(_ value: Any, of table: Table, key: Int, inserting: Bool = false) -> [JSONValue]? {
+        // A deletion needs only a key. A replacement must also carry
+        // every requested column, or the typed world could lose a city.
+        guard let row = row(value, of: table, requireAllColumns: inserting), row.indices.contains(key) else { return nil }
+        switch row[key] {
+        case .string, .number, .bool: return row
+        default: return nil
+        }
     }
 
     /// A row as a message has it, in the order of the table's columns: a
     /// transaction's rows come as JSON arrays of their values in that
     /// order, the first rows as JSON objects by column; each is the text
     /// of its JSON.
-    static func row(_ value: Any, of table: Table) -> [JSONValue]? {
+    static func row(_ value: Any, of table: Table, requireAllColumns: Bool = false) -> [JSONValue]? {
         var read = value
         if let text = value as? String {
             guard let parsed = try? JSONSerialization.jsonObject(with: Data(text.utf8)) else { return nil }
             read = parsed
         }
-        if let values = read as? [Any] { return values.map(JSONValue.init(parsed:)) }
-        if let byName = read as? [String: Any] { return table.columns.map { byName[$0].map(JSONValue.init(parsed:)) ?? .null } }
+        if let values = read as? [Any] {
+            guard !requireAllColumns || values.count >= table.columns.count else { return nil }
+            return values.map(JSONValue.init(parsed:))
+        }
+        if let byName = read as? [String: Any] {
+            guard !requireAllColumns || table.columns.allSatisfy({ byName[$0] != nil }) else { return nil }
+            return table.columns.map { byName[$0].map(JSONValue.init(parsed:)) ?? .null }
+        }
         return nil
     }
 

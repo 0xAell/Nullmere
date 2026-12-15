@@ -91,6 +91,65 @@ final class SubscriptionMirrorTests: XCTestCase {
         XCTAssertNotNil(mirror.row(of: "my_replies", key: "n2"))
     }
 
+    func testABrokenTransactionPreservesTheLastCompleteWorldUntilResubscribed() {
+        let mirror = SubscriptionMirror()
+        let old = #"[0,7,"before"]"#
+        let new = #"[0,8,"after"]"#
+        XCTAssertTrue(mirror.apply(initial([table("status", inserts: [old])])))
+        let before = mirror.snapshot()
+        // The first table is fine, but applying the deletion in the second
+        // without its replacement would make the status vanish.
+        XCTAssertFalse(mirror.apply(light([
+            table("my_replies", inserts: [#"["n1","c200","{}"]"#]),
+            table("status", deletes: [old], inserts: ["broken"]),
+        ])))
+        XCTAssertFalse(mirror.isLive)
+        XCTAssertEqual(mirror.snapshot(), before)
+        XCTAssertFalse(mirror.apply(light([table("status", inserts: [new])])))
+        XCTAssertEqual(mirror.snapshot(), before)
+        XCTAssertEqual(mirror.updates, 1)
+
+        XCTAssertTrue(mirror.apply(initial([table("status", inserts: [new])])))
+        XCTAssertTrue(mirror.isLive)
+        XCTAssertEqual(mirror.connection, 2)
+        XCTAssertEqual(mirror.row(of: "status", key: "0")?.last, .string("after"))
+        XCTAssertTrue(mirror.rows(of: "my_replies").isEmpty)
+    }
+
+    func testAKeyAloneCanRemoveButCannotReplaceARow() {
+        for partial in ["[0]", #"{"id":0,"version":8}"#] {
+            let mirror = SubscriptionMirror()
+            let old = #"[0,7,"good"]"#
+            let complete = initial([table("status", inserts: [old])])
+            XCTAssertTrue(mirror.apply(complete))
+            let before = mirror.snapshot()
+            XCTAssertFalse(mirror.apply(light([table("status", deletes: ["[0]"], inserts: [partial])])))
+            XCTAssertFalse(mirror.isLive)
+            XCTAssertEqual(mirror.snapshot(), before)
+            XCTAssertTrue(mirror.apply(complete))
+            XCTAssertTrue(mirror.apply(light([table("status", deletes: ["[0]"], inserts: [])])))
+            XCTAssertTrue(mirror.rows(of: "status").isEmpty)
+        }
+    }
+
+    func testAnIncompleteSnapshotNeverReplacesGoodRowsOrCountsAsAConnection() {
+        let mirror = SubscriptionMirror()
+        XCTAssertTrue(mirror.apply(initial([table("status", inserts: [#"[0,7,"good"]"#])])))
+        let before = mirror.snapshot()
+        for invalid in [
+            #"{"InitialSubscription":{"database_update":{}}}"#,
+            initial([["table_name": "status", "updates": [["inserts": "wrong type", "deletes": []]]]]),
+            initial([table("status", inserts: [#"{"version":8}"#])]),
+            initial([table("status", inserts: ["[]"])]),
+        ] {
+            XCTAssertFalse(mirror.apply(invalid))
+            XCTAssertFalse(mirror.isLive)
+            XCTAssertEqual(mirror.snapshot(), before)
+            XCTAssertEqual(mirror.connection, 1)
+            XCTAssertEqual(mirror.updates, 1)
+        }
+    }
+
     /// Rows as JSON itself rather than its text, a column a row lacks, and
     /// values of every kind, are read as they are.
     func testRowsOfEveryShape() {

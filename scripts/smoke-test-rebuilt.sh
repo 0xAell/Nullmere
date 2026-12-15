@@ -3,7 +3,7 @@
 # and published to the SpacetimeDB server already running on this Mac, a
 # dozen players played into it, and the app opened and Play pressed, as a
 # player presses it, to enter it as one more, who is settled beside them. The app must still be running after a while,
-# and its world must be rendering with Metal. Saves three pictures, each
+# and its world must be rendering with Metal. Saves four pictures, each
 # at noon of the world's day: the player's first sight of their city and
 # their neighbours (rebuilt-world.png), the city's buildings open
 # (rebuilt-city.png), the nearest barrow of the Unquiet chosen
@@ -13,8 +13,7 @@
 #   swift build && scripts/smoke-test-rebuilt.sh
 #
 # SERVER names the SpacetimeDB server (http://127.0.0.1:3000) and
-# DATABASE the name to publish under (nullmere-rebuilt). Whatever is
-# published under that name is replaced.
+# DATABASE an unused name for a disposable world (unique by default).
 #
 # Only debug builds honour NULLMERE_MODEL_STATE, NULLMERE_LAUNCHER_KEYS,
 # NULLMERE_REALM, NULLMERE_REBUILT_NAME, NULLMERE_REBUILT_SHOW and
@@ -28,7 +27,7 @@ BIN="${BIN:-$(swift build --show-bin-path)/NullmereLauncher}"
 EXECUTABLE="NullmereLauncher"
 WAIT="${WAIT:-30}"
 SERVER="${SERVER:-http://127.0.0.1:3000}"
-DATABASE="${DATABASE:-nullmere-rebuilt}"
+DATABASE="${DATABASE:-nullmere-rebuilt-$(date +%s)-$$}"
 IDENTITY="$PWD/build/rebuilt-identity"
 mkdir -p build
 rm -f "$IDENTITY"
@@ -37,14 +36,9 @@ if pgrep -x "$EXECUTABLE" >/dev/null; then
     echo "error: $EXECUTABLE is already running; quit it first" >&2
     exit 1
 fi
-if ! curl -s -o /dev/null -X POST "$SERVER/v1/identity"; then
-    echo "error: no SpacetimeDB server answers at $SERVER" >&2
-    exit 1
-fi
-
 # Sixty times its written pace while the players settle in; they slow it
 # to twice before their armies set out.
-SERVER="$SERVER" PACE=60 scripts/serve-realm.sh "$DATABASE"
+SERVER="$SERVER" PACE=60 scripts/serve-realm.sh --new "$DATABASE"
 python3 realm/people.py "$SERVER" "$DATABASE" 12 -- spacetime call --server "$SERVER" "$DATABASE" set_pace
 
 LOG=""

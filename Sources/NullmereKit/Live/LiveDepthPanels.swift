@@ -585,6 +585,10 @@ struct LiveAllianceDepth: View {
                     Spacer(minLength: 0)
                     if rally.state == LiveRally.mustering, mine == nil {
                         QuietButton(title: "Join", prominent: true, enabled: session.asking == 0, name: "Join \(rally.name)'s rally") { Task { await session.joinRally(rally.id) } }
+                    } else if mine == rally.id, let army = world.formingRallyArmy {
+                        QuietButton(title: army.recallTitle, enabled: session.asking == 0) {
+                            Task { await session.recall(march: army.id) }
+                        }
                     } else if mine == rally.id {
                         LiveSmall(words: "Your army is in it", dim: true)
                     }

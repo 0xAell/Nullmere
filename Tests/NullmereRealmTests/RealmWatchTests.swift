@@ -12,13 +12,14 @@ final class RealmWatchTests: XCTestCase {
         let body = try XCTUnwrap(object["Subscribe"] as? [String: Any])
         XCTAssertEqual(body["query_strings"] as? [String], ["SELECT * FROM status"])
         XCTAssertEqual(body["request_id"] as? Int, 1)
-        for kind in ["InitialSubscription", "TransactionUpdate", "TransactionUpdateLight", "SubscribeApplied", "SubscribeMultiApplied"] {
-            XCTAssertEqual(SpacetimeSubscription.heard("{\"\(kind)\": {}}"), .changed, kind)
-        }
-        XCTAssertEqual(SpacetimeSubscription.heard("{\"IdentityToken\": {\"token\": \"x\"}}"), .other)
-        XCTAssertEqual(SpacetimeSubscription.heard("not json"), .other)
-        XCTAssertEqual(SpacetimeSubscription.heard("{\"SubscriptionError\": {\"error\": \"no such table\"}}"), .refused("no such table"))
-        XCTAssertEqual(SpacetimeSubscription.heard("{\"SubscriptionError\": {}}"), .refused("The realm refused the subscription."))
+        let mirror = SubscriptionMirror()
+        XCTAssertEqual(mirror.receive(#"{"InitialSubscription":{"database_update":{"tables":[]}}}"#), .changed)
+        XCTAssertEqual(mirror.receive(#"{"TransactionUpdate":{"status":{"Committed":{"tables":[]}}}}"#), .changed)
+        XCTAssertEqual(mirror.receive(#"{"TransactionUpdateLight":{"update":{"tables":[]}}}"#), .changed)
+        XCTAssertEqual(mirror.receive(#"{"IdentityToken":{"token":"x"}}"#), .other)
+        XCTAssertEqual(mirror.receive("not json"), .invalid)
+        XCTAssertEqual(mirror.receive(#"{"SubscriptionError":{"error":"no such table"}}"#), .refused("no such table"))
+        XCTAssertEqual(mirror.receive(#"{"SubscriptionError":{}}"#), .refused("The realm refused the subscription."))
         XCTAssertEqual(SpacetimeSubscription.address(server: URL(string: "http://127.0.0.1:3000")!, database: "nullmere")?.absoluteString,
                        "ws://127.0.0.1:3000/v1/database/nullmere/subscribe?compression=None")
         XCTAssertEqual(SpacetimeSubscription.address(server: URL(string: "https://maincloud.spacetimedb.com")!, database: "nullmere")?.scheme,
@@ -117,9 +118,53 @@ final class RealmWatchTests: XCTestCase {
         }
     }
 
+    func testOnlyFreshSnapshotsRestoreAWatchAfterLoss() {
+        let updates = SentCount()
+        let drops = SentCount()
+        let watch = SpacetimeWatch(address: URL(string: "ws://localhost")!, token: "key", queries: [],
+                                   disconnected: { drops.add() }) { updates.add() }
+        let initial = #"{"InitialSubscription":{"database_update":{"tables":[]}}}"#
+        let delta = #"{"TransactionUpdateLight":{"update":{"tables":[]}}}"#
+        XCTAssertFalse(watch.reconnecting)
+        watch.dropped()
+        watch.dropped()
+        XCTAssertTrue(watch.reconnecting)
+        XCTAssertEqual(drops.value, 1)
+        XCTAssertTrue(watch.hear(#"{"IdentityToken":{}}"#))
+        XCTAssertTrue(watch.hear(delta))
+        XCTAssertFalse(watch.isAlive)
+        XCTAssertTrue(watch.reconnecting)
+        XCTAssertEqual(updates.value, 0)
+
+        XCTAssertTrue(watch.hear(initial))
+        XCTAssertTrue(watch.isAlive)
+        XCTAssertFalse(watch.reconnecting)
+        XCTAssertTrue(watch.hear(#"{"TransactionUpdate":{"status":{"Failed":"No change"}}}"#))
+        XCTAssertTrue(watch.isAlive)
+        XCTAssertEqual(updates.value, 1)
+        XCTAssertFalse(watch.hear(#"{"TransactionUpdateLight":{"update":{}}}"#))
+        watch.dropped()
+        XCTAssertEqual(drops.value, 2)
+        XCTAssertTrue(watch.reconnecting)
+        XCTAssertFalse(watch.isAlive)
+        XCTAssertTrue(watch.hear(initial))
+        XCTAssertFalse(watch.reconnecting)
+        XCTAssertTrue(watch.hear(delta))
+        XCTAssertEqual(updates.value, 3)
+        watch.stop()
+        watch.dropped()
+        XCTAssertFalse(watch.hear(initial))
+        XCTAssertFalse(watch.isAlive)
+        XCTAssertFalse(watch.reconnecting)
+        XCTAssertEqual(drops.value, 2)
+        XCTAssertEqual(updates.value, 3)
+    }
+
     func testAWatchTellsOfEachChangeAndKnowsWhenTheLineDrops() throws {
-        let server = try WebSocketServer(replies: ["{\"IdentityToken\": {}}", "{\"InitialSubscription\": {}}", "{\"TransactionUpdate\": {}}"],
-                                         closesAfter: true)
+        let server = try WebSocketServer(replies: [
+            #"{"IdentityToken":{}}"#, #"{"InitialSubscription":{"database_update":{"tables":[]}}}"#,
+            #"{"TransactionUpdate":{"status":{"Committed":{"tables":[]}}}}"#,
+        ], closesAfter: true)
         defer { server.stop() }
         let told = expectation(description: "told twice")
         told.expectedFulfillmentCount = 2
@@ -159,7 +204,9 @@ final class RealmWatchTests: XCTestCase {
     /// On a Mac, a realm over TLS is heard through the system's WebSockets:
     /// the same subscription, the same word.
     func testTheSystemsWebSocketsHearTheRealmToo() throws {
-        let server = try WebSocketServer(replies: ["{\"IdentityToken\": {}}", "{\"TransactionUpdate\": {}}"], closesAfter: true)
+        let server = try WebSocketServer(replies: [
+            #"{"IdentityToken":{}}"#, #"{"InitialSubscription":{"database_update":{"tables":[]}}}"#,
+        ], closesAfter: true)
         defer { server.stop() }
         let told = expectation(description: "told")
         let watch = SpacetimeWatch(address: server.url, token: "key", queries: ["SELECT * FROM status"], throughTheSystem: true) {

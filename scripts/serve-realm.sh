@@ -1,47 +1,77 @@
 #!/usr/bin/env bash
-# Starts SpacetimeDB on this machine, where nothing answers yet, and
-# publishes the realm (realm/) to it under a name, its data fresh, at a
-# pace its owner sets: what CI's Mac jobs play the app against, as a
-# contributor may on their own Mac.
+# Start a loopback server. Reuse an existing world unless asked to update
+# its module. Never clear a database, even on a schema conflict.
 #
-#   scripts/serve-realm.sh                    # the server alone
-#   scripts/serve-realm.sh nullmere-ui        # and the realm, as nullmere-ui
+#   scripts/serve-realm.sh                    # server alone
+#   scripts/serve-realm.sh nullmere           # create or resume
+#   scripts/serve-realm.sh --update nullmere  # rebuild without resetting progress
+#   scripts/serve-realm.sh --new trial-1      # fail if that name is taken
 #
-# SERVER names the server (http://127.0.0.1:3000) and PACE the realm's pace
-# (60, sixty times as written). Installs Rust and SpacetimeDB where either
-# is missing.
+# SERVER defaults to http://127.0.0.1:3000. PACE defaults to 60 for a new
+# realm. Updating an existing realm leaves its clock alone.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/local-realm.sh
 SERVER="${SERVER:-http://127.0.0.1:3000}"
-DATABASE="${1:-}"
 PACE="${PACE:-60}"
-mkdir -p build
+mode=resume
+case "${1:-}" in
+    --new|--update) mode="$1"; shift ;;
+esac
+DATABASE="${1:-}"
+usage() { realm_error "usage: scripts/serve-realm.sh [[--new|--update] DATABASE]"; }
+[ "$#" -le 1 ] || usage
+if [ "$mode" != resume ] || [ "$#" = 1 ]; then
+    [ -n "$DATABASE" ] || usage
+fi
+realm_address "$SERVER" "${DATABASE:-nullmere}"
+number='^[1-9][0-9]{0,9}$'
+[[ "$PACE" =~ $number ]] && [ "$PACE" -le 4294967295 ] || realm_error "PACE must be a positive 32-bit integer."
 
-answers() { curl -s -o /dev/null -X POST "$SERVER/v1/identity"; }
+# Only disposable GitHub runners bootstrap tools. Keep a contributor's
+# toolchain and shell configuration under their control.
+export PATH="$PATH:$HOME/.cargo/bin:$HOME/.local/bin"
+if [ "${GITHUB_ACTIONS:-}" = true ]; then
+    command -v rustup >/dev/null || curl -fsS https://sh.rustup.rs | sh -s -- -y --profile minimal
+    command -v spacetime >/dev/null || curl -fsS https://install.spacetimedb.com | sh -s -- --yes
+fi
 
-command -v rustup >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
-command -v spacetime >/dev/null || curl -sSf https://install.spacetimedb.com | sh -s -- --yes
-
-if ! answers; then
-    echo "Starting SpacetimeDB on this machine..."
-    (nohup spacetime start > build/spacetime.log 2>&1 &)
-    for _ in $(seq 1 90); do
-        answers && break
+if ! realm_ping "$SERVER"; then
+    command -v spacetime >/dev/null || realm_error "Install the SpacetimeDB CLI first (docs/REALM.md)."
+    mkdir -p build
+    echo "Starting SpacetimeDB at $SERVER..."
+    nohup spacetime start --listen-addr "127.0.0.1:${SERVER##*:}" --non-interactive >build/spacetime.log 2>&1 </dev/null &
+    pid=$!
+    for _ in $(seq 1 60); do
+        realm_ping "$SERVER" && break
+        kill -0 "$pid" 2>/dev/null || break
         sleep 1
     done
-    if ! answers; then
-        echo "error: SpacetimeDB didn't start at $SERVER" >&2
-        tail -n 40 build/spacetime.log >&2 || true
-        exit 1
-    fi
+    realm_ping "$SERVER" || realm_error "SpacetimeDB didn't start at $SERVER. See build/spacetime.log."
 fi
-spacetime login show --token >/dev/null 2>&1 || spacetime login --server-issued-login local
 [ -n "$DATABASE" ] || exit 0
 
+existing=false
+if realm_exists "$SERVER" "$DATABASE"; then
+    existing=true
+    case "$mode" in
+        resume) echo "Resuming $SERVER/$DATABASE. Use --update to rebuild the module."; exit 0 ;;
+        --new) realm_error "$SERVER/$DATABASE already exists. Choose a different name for this test." ;;
+    esac
+fi
+for tool in spacetime cargo rustup; do
+    command -v "$tool" >/dev/null || realm_error "Missing $tool. See docs/REALM.md for setup."
+done
+
+if ! rustup target list --installed | grep -qx wasm32-unknown-unknown; then
+    [ "${GITHUB_ACTIONS:-}" = true ] || realm_error "Run rustup target add wasm32-unknown-unknown first."
+    rustup target add wasm32-unknown-unknown
+fi
 echo "Building the realm's module..."
-rustup target add wasm32-unknown-unknown >/dev/null 2>&1 || true
-(cd realm && cargo build --release --target wasm32-unknown-unknown 2>&1 | tail -n 3)
-spacetime publish --server "$SERVER" --bin-path realm/target/wasm32-unknown-unknown/release/realm.wasm --yes --delete-data "$DATABASE"
-spacetime call --server "$SERVER" "$DATABASE" set_pace "$PACE"
+(cd realm && cargo build --locked --release --target-dir target --target wasm32-unknown-unknown)
+spacetime login show --token >/dev/null 2>&1 || spacetime login --server-issued-login "$SERVER"
+spacetime publish --server "$SERVER" --bin-path realm/target/wasm32-unknown-unknown/release/realm.wasm --yes --delete-data=never "$DATABASE"
+if [ "$existing" = false ]; then
+    spacetime call --server "$SERVER" "$DATABASE" set_pace "$PACE"
+fi
 echo "The realm stands at $SERVER/$DATABASE."

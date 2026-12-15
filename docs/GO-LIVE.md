@@ -1,11 +1,11 @@
 # Going live
 
-Everything Nullmere Online needs is built and rehearsed in CI on every push
-that changes the code, the scripts or the news: the realm published to a
-SpacetimeDB server and played through, by hand and by its own Swift client, a release signed and notarized with
-a throwaway identity, every screen put to Xcode's accessibility audit. What
-is left needs what only the maintainer has: a SpacetimeDB sign-in, an Apple
-Developer account, a Mac with Apple Intelligence, and ears.
+The realm workflow runs HTTP and Swift playthroughs against a disposable
+SpacetimeDB server. The Mac workflow builds and launches the app, rehearses
+release signing with a temporary identity and runs Xcode's accessibility
+audit. Check the workflow results for the revision you intend to ship.
+Publishing, signing with Developer ID, testing on real hardware and
+listening with VoiceOver still need a maintainer.
 
 Each step is a checklist. Paste each block into Terminal as it stands, from
 the repository's folder (the one block to fill in first is marked **Fill
@@ -23,11 +23,10 @@ scripts/go-live-status.sh
 
 ## 1. Publish the realm on maincloud
 
-Needs a GitHub account (SpacetimeDB signs in with it). The realm is one
-SpacetimeDB module (`realm/`), its rules and its timers inside it: there is
-no steward to keep running beside it, and publishing it is the whole of
-raising it. On its first publish to a database it opens itself; published
-again, it keeps its rows.
+Needs a GitHub account (SpacetimeDB signs in with it). The rules and timers
+run in one SpacetimeDB module (`realm/`). Publishing to a new database opens
+the realm. The workflow uses `--delete-data=never` for updates so a schema
+change that requires deleting data stops the publish.
 
 - [ ] Install the SpacetimeDB CLI, once (it says if already there), and put
   it on this Terminal's path (new Terminals find it by themselves):
@@ -203,10 +202,16 @@ own. A keeper's Mac is the one that counts.
   and it says `Committed. Put it on record: git push`. It can be run
   alone: `scripts/measure-mac.sh`.
 
-  The rebuilt realm's commanders take counsel through Apple's on-device
-  model too (Apple Intelligence turned on and its model downloaded); that
-  counsel has no check on a real Mac yet (docs/GAPS.md). The turn-based
-  game's voices and counsel, and their checks, went with it.
+- [ ] With Apple Intelligence enabled and the model downloaded, check
+  [commander counsel](COUNSEL.md) on this Mac.
+
+  ```sh
+  scripts/check-counsel.sh
+  ```
+
+  **Worked when** the command prints “On-device counsel passed.” Review
+  the tool lookup and answer in the local `build/counsel.log`. This uses
+  a synthetic realm. No player data or game account is needed.
 
 - [ ] **Changes things.** Put them on record:
 
@@ -216,27 +221,37 @@ own. A keeper's Mac is the one that counts.
 
 ## 4. Listen to it with VoiceOver
 
-CI walks every screen through the accessibility tree VoiceOver reads and
-puts each to Xcode's accessibility audit (`scripts/ui-test.sh`, which runs
-here too). What no machine can judge is how it sounds. On the Mac from step
-3, with VoiceOver on (⌘F5), open the app and check by ear:
+CI checks the accessibility tree and selects the player's city on the map
+(`scripts/ui-test.sh`). On a Mac with VoiceOver enabled (⌘F5), use a
+[local test realm](REALM.md#raising-the-realm) to check what you hear.
 
-- [ ] The launcher: the title is read as "Nullmere Online", then Play,
-      News, Settings, Repository and Quit, each with its hint.
-- [ ] Settings: each row is read as a menu with its value, and VO-Space
-      opens its choices.
-- [ ] The front door: the realm's state, the name field and its rule, and
-      "Enter the world"; a realm out of reach is said aloud.
-- [ ] The world: each watch's turn is said whole; on the map, VO-→ walks
-      the keeper's seat, holds and companies, each ringed where it lies;
-      VO-U opens the rotor (your companies, enemies in sight, holds);
-      a company's actions (VO-⌘-Space) offer its marches and strikes,
-      and choosing one is said done.
+- [ ] Walk through **Nullmere Online**, **Play**, **News**, **Settings**,
+      **Repository**, **Credits** and **Quit**. Check the labels and hints.
+- [ ] In **Settings**, listen for the current value of each option.
+      Open a menu with VO-Space and change a setting.
+- [ ] Choose **Play** with a new identity. Find **Your name in the realm**,
+      try a name that's too short and hear why it fails. Enter a valid
+      name and activate **Found your city**.
+- [ ] On **The realm's map**, check that **Your city** comes first in the
+      opening view. Select it with VO-Space, hear the available actions
+      and dismiss the card with **Put away**.
+- [ ] With matching objects in view, use the rotor (VO-U) to find
+      **Your armies**, **Cities**, **Barrows** and **Cairns**. Check that
+      activating each entry selects the right object on the map.
+- [ ] Try **Play** with the test server unavailable. Listen for the
+      connection message and find **Try again** when offered.
 
 ## 5. The first keepers
 
-With the realm up (step 1) and a release out (step 2), a keeper downloads
-the disk image from the release, opens Nullmere Online, presses Play, and
-enters under a name of their choosing: no account, no settings, the realm
-is the realm. The first twelve take the twelve seats; others wait at the
-door for one to open.
+Once the realm and release are live, check the first visit and the return
+on a supported Mac with a new player identity.
+
+- [ ] Download the release disk image, open **Nullmere Online** and choose
+      **Play**. Check that it reaches the intended realm.
+- [ ] Pick an available public name of 3–16 characters and choose
+      **Found your city**. Confirm that the city appears on the map.
+- [ ] Start the Keep upgrade in **House → Buildings**. Quit and reopen the
+      app on the same Mac account and realm. Verify that **Play** returns
+      to the same city with the upgrade still running or complete.
+- [ ] Claim the reward once and check the next task against
+      [Your first four tasks](PLAYING.md#your-first-four-tasks).

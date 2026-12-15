@@ -1,0 +1,598 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "FIELD-01",
+      "priority": "P0",
+      "title": "Choose a detachment and keep a reserve",
+      "why": "The realm accepts counts by kind and tier. Several client orders take everyone ready and automatically assign the highest available commander.",
+      "next": "Write a failing LiveSession test that picks 40 of 120 ready troops for a barrow and selects a different eligible leader. Introduce one shared march draft before changing any screen.",
+      "needs": ["swift"],
+      "after": [],
+      "paths": [
+        "Sources/NullmereLiveStage/LiveSession.swift",
+        "Sources/NullmereLiveStage/LiveCard.swift",
+        "Tests/NullmereLiveStageTests/LiveSessionTests.swift",
+        "realm/src/rules/march.rs"
+      ],
+      "accept": [
+        "The stand-in records exactly the chosen kind, tier, count and leader. The preview shows 80 left at home without mutating the server snapshot.",
+        "Cancel, zero, oversubscription, changed availability and a missing leader send nothing. Require a fresh review for a stale choice. A double confirmation emits one order."
+      ],
+      "proof": ["test"]
+    },
+    {
+      "id": "FIRST-01",
+      "priority": "P0",
+      "title": "Prove a new city can clear its first barrow",
+      "why": "The first four tasks teach a player how to act. A fixture with victory already recorded cannot tell us whether the early economy works.",
+      "next": "Drive a fresh join through Keep 2, Barracks, training and a level-one barrow using normal rules and the test clock. Print a failing seed and the last affordable action.",
+      "needs": ["rust"],
+      "after": [],
+      "paths": [
+        "realm/tests/tasks.rs",
+        "realm/src/catalog.rs",
+        "realm/src/rules/tasks.rs",
+        "realm/src/rules/march.rs"
+      ],
+      "accept": [
+        "Replay 20 recorded map seeds with no injected goods, troops or quest flags. Report realm minutes, marching distance, idle stretches and unclaimed rewards at normal pace.",
+        "Record the outcome at 20 soldiers and with a larger affordable force. Demonstrate a path after defeat or a contested barrow. Repeated claims never grant a second reward."
+      ],
+      "proof": ["test", "measurement"]
+    },
+    {
+      "id": "SYNC-01",
+      "priority": "P0",
+      "title": "Recover an interrupted order exactly once",
+      "why": "A dropped confirmation leaves the player unsure whether a cart, march or upgrade took effect.",
+      "next": "Turn the two-client disconnect experiment into a repeatable integration test using a controlled transport. Interrupt a successful order before its acknowledgement and subscribe again.",
+      "needs": ["swift", "realm"],
+      "after": [],
+      "paths": [
+        "Sources/NullmereRealm/RealmWatch.swift",
+        "Sources/NullmereRealm/SubscriptionMirror.swift",
+        "Sources/NullmereLiveStage/LiveSession.swift",
+        "Tests/NullmereLiveTests/LiveRealmTests.swift"
+      ],
+      "accept": [
+        "Record the last complete world, reconnection delay and the fresh authoritative state. An interrupted cart produces one debit and at most one delivery, even after a retry.",
+        "A second player changing the world during the gap appears on reconnect. Reject partial replacements, cross-player private data and callbacks from a closed session. Include a failed first connection."
+      ],
+      "proof": ["test", "live"]
+    },
+    {
+      "id": "TIME-01",
+      "priority": "P0",
+      "title": "Reconcile time across the season boundary",
+      "why": "Daily rewards, gates and season deadlines need to agree when a local test realm accelerates or restarts.",
+      "next": "Write a table of expected boundaries from the rules. Test the second before, at and after each one with pace 1, pace 60 and one pace change.",
+      "needs": ["rust"],
+      "after": [],
+      "paths": [
+        "realm/src/rules/entry.rs",
+        "realm/src/rules/daily.rs",
+        "realm/src/rules/shrines.rs",
+        "realm/src/rules/gates.rs",
+        "realm/src/rules/spire.rs",
+        "realm/tests/spire.rs"
+      ],
+      "accept": [
+        "Document which deadlines are fixed when scheduled and which respond to pace changes. Reopen with pending timers and check the same outcomes.",
+        "No double gifts, skipped season results or premature gates. Cover two seasons, both an empty and a populated realm, and an offline winner."
+      ],
+      "proof": ["test"]
+    },
+    {
+      "id": "TRUST-01",
+      "priority": "P0",
+      "title": "Keep private information private through membership changes",
+      "why": "Former allies and linked devices must stop seeing restricted data when access changes.",
+      "next": "Map private tables and views to the accounts that can read them. Test revocation while a subscription is active, with synthetic identities on a disposable server.",
+      "needs": ["rust", "realm"],
+      "after": [],
+      "paths": [
+        "realm/src/module.rs",
+        "realm/src/rules/links.rs",
+        "realm/src/rules/marks.rs",
+        "realm/tests/links.rs",
+        "realm/check.sh"
+      ],
+      "accept": [
+        "Compare owner, current ally, departed ally and stranger for letters, scouting details, map marks and pending link codes. Check direct reads and subsequent pushed rows.",
+        "Expired and consumed pairing codes cannot be reused. Expired authorization clears visible protected state on refresh or reconnect. Save only sanitized results."
+      ],
+      "proof": ["test", "live"]
+    },
+    {
+      "id": "SAVE-01",
+      "priority": "P0",
+      "title": "Prove an update preserves a lived-in world",
+      "why": "A safe-looking startup script alone cannot prove a server upgrade protects player history.",
+      "next": "Create a repeatable upgrade rehearsal in an isolated disposable database with two cities, an alliance, mail, goods in transit and a pending timer. Exercise an old build and the candidate.",
+      "needs": ["rust", "realm"],
+      "after": [],
+      "paths": [
+        "scripts/serve-realm.sh",
+        "scripts/local-realm.sh",
+        "realm/src/rows.rs",
+        "realm/src/module.rs",
+        "docs/REALM.md"
+      ],
+      "accept": [
+        "Compare the same identities, ownership, balances, rights and deadlines after reconnecting. Let the timer complete once. Incompatible changes must fail without clearing any data.",
+        "Rehearse recovery on an isolated copy. Document what is recoverable, elapsed time and any migration needed. Keep credentials, real player data and public servers out of the exercise."
+      ],
+      "proof": ["test", "live"]
+    },
+    {
+      "id": "FIELD-02",
+      "priority": "P0",
+      "title": "Make permanent transfers unmistakable",
+      "why": "An ally receiving reinforcements keeps the troops. A mistaken click can empty a city.",
+      "next": "Use the shared draft for Reinforce. Show destination, troops remaining and the permanent transfer before dispatch. Trace the map and command palette entry points.",
+      "needs": ["swift", "mac", "realm"],
+      "after": ["FIELD-01"],
+      "paths": [
+        "Sources/NullmereLiveStage/LiveCard.swift",
+        "Sources/NullmereLiveStage/LivePalette.swift",
+        "Sources/NullmereKit/Live/LiveGameView.swift",
+        "Tests/NullmereKitTests/LiveGameTests.swift",
+        "realm/tests/siege.rs"
+      ],
+      "accept": [
+        "Two players confirm 40 departing from 120, 80 left and exactly 40 credited on arrival. Cover an alliance change before arrival under the current rules.",
+        "Mouse, keyboard, larger text and accessibility actions support review and cancellation. No shortcut silently bypasses the review. Capture both the confirmation and arrival."
+      ],
+      "proof": ["test", "live", "capture"]
+    },
+    {
+      "id": "FIRST-02",
+      "priority": "P0",
+      "title": "Watch a newcomer make a first decision",
+      "why": "The right first task should be recognizable from the map, including when the intended route is blocked.",
+      "next": "Run an uncoached session with fresh cities. Ask where a player would go next after the Keep upgrade and what happens if someone takes the nearest target.",
+      "needs": ["players", "mac", "realm"],
+      "after": ["FIRST-01"],
+      "paths": [
+        "docs/PLAYING.md",
+        "Sources/NullmereKit/Live/LiveGameView.swift",
+        "Sources/NullmereLiveStage/LivePalette.swift",
+        "UITests/NullmereUITests/NullmereUITests.swift"
+      ],
+      "accept": [
+        "In a consented five-person formative test, aim for four to start the Keep upgrade within two minutes of city creation, then explain the next goal without help.",
+        "Report counts and actual times, including failures, pace and moderator intervention. Fix the first repeated obstacle and retest on fresh players. Keep identifying details out of the repo."
+      ],
+      "proof": ["playtest", "capture"]
+    },
+    {
+      "id": "ACCESS-01",
+      "priority": "P0",
+      "title": "Complete a march without relying on sight",
+      "why": "An audit can identify controls and still miss an unusable sequence.",
+      "next": "On a physical Mac, follow Play, founding, finding grain, dispatch, recall and return with VoiceOver, then with the keyboard alone. Capture the first dead end.",
+      "needs": ["mac", "device", "realm"],
+      "after": [],
+      "paths": [
+        "docs/GO-LIVE.md",
+        "UITests/NullmereUITests/NullmereUITests.swift",
+        "Sources/NullmereKit/Live/LiveMapView.swift",
+        "Tests/NullmereKitTests/AccessiblePlayTests.swift"
+      ],
+      "accept": [
+        "Verify focus, announced costs, army counts, unavailable reasons, cancellation and recovery with larger text and reduced motion. No action should require pointer precision.",
+        "Record device, OS, input path and exact failed step. Fix a reproducible barrier and add a UI regression test, or record a complete successful run including the hardest transition."
+      ],
+      "proof": ["test", "hardware"]
+    },
+    {
+      "id": "FIELD-03",
+      "priority": "P1",
+      "title": "Carry the same choices through every army order",
+      "why": "A second march slot matters when troops can stay behind for another purpose.",
+      "next": "Connect the draft to gather, hunt, attack, raid, rally creation and joining. Show troop counts, loss of peace and a realistic arrival before sending.",
+      "needs": ["swift", "mac", "realm"],
+      "after": ["FIELD-02"],
+      "paths": [
+        "Sources/NullmereLiveStage/LiveSession.swift",
+        "Sources/NullmereLiveStage/LivePalette.swift",
+        "Sources/NullmereLiveStage/LiveCard.swift",
+        "realm/tests/rally.rs"
+      ],
+      "accept": [
+        "Split a force across two valid marches. Leader and troop totals reconcile after recall, losses, a late truce and a rally that has already departed.",
+        "Explain why a blocked order cannot proceed. Scouting keeps its small party and carts take no soldiers. Review companion equivalents for accidental all-in orders."
+      ],
+      "proof": ["test", "live", "capture"]
+    },
+    {
+      "id": "HOME-01",
+      "priority": "P1",
+      "title": "Show what changed while the player was away",
+      "why": "A reconnect can compare two snapshots. A cold return after a day also needs a concise, trustworthy account.",
+      "next": "Define a return summary from durable realm events and reports. Start with a completed job, a returned army and a threat. Specify how a read cursor survives relaunch.",
+      "needs": ["rust", "swift"],
+      "after": [],
+      "paths": [
+        "Sources/NullmereLive/LiveNews.swift",
+        "Sources/NullmereLive/LiveIdle.swift",
+        "realm/src/rows.rs",
+        "realm/src/module.rs",
+        "Tests/NullmereLiveTests/LiveWorldTests.swift"
+      ],
+      "accept": [
+        "Replay a 24-hour absence with duplicate and reordered observations. Separate resolved events from actions still available. A fresh city never inherits another player's history.",
+        "Show exact outcomes rather than guessing from net resource changes. Test a missing older report, a linked identity and the boundary between two realms."
+      ],
+      "proof": ["test"]
+    },
+    {
+      "id": "HOME-02",
+      "priority": "P1",
+      "title": "Let returning players act from the map",
+      "why": "A list of old events is useful only when it takes a player to the decision that matters now.",
+      "next": "Present the most urgent unresolved event with one route to its subject. Test a completed job, a recent attack and a delivery in the same absence.",
+      "needs": ["mac", "swift", "realm"],
+      "after": ["HOME-01"],
+      "paths": [
+        "Sources/NullmereKit/Live/LivePanels.swift",
+        "Sources/NullmereLiveStage/LiveSession.swift",
+        "Tests/NullmereKitTests/LiveGameTests.swift"
+      ],
+      "accept": [
+        "After a quit and reopen, at most three items lead the summary. Open the correct location or report, handle vanished targets, then reopen without repeating dismissed items.",
+        "Check larger text and the accessibility order. Compare with authoritative mail and pending actions for both players."
+      ],
+      "proof": ["live", "capture"]
+    },
+    {
+      "id": "PASS-01",
+      "priority": "P1",
+      "title": "Make a contested pass readable at three zoom levels",
+      "why": "An approaching army should change how an alliance defends a ridge. Its position, ownership and timing must survive camera changes.",
+      "next": "Stage two alliances, a neutral gate and crossing armies in daylight and moonlight. Capture identical camera paths and mark every ambiguous selection.",
+      "needs": ["swift", "mac"],
+      "after": [],
+      "paths": [
+        "Sources/NullmereLiveStage/LiveWindow.swift",
+        "Sources/NullmereLiveStage/LiveMapItems.swift",
+        "Sources/NullmereKit/World/WorldRenderer.swift",
+        "Tests/NullmereKitTests/WorldPerformanceTests.swift",
+        "perf/baseline.json"
+      ],
+      "accept": [
+        "At near, field and continent scales, the visible gate and march resolve to the correct hit targets. Allegiance and direction remain understandable without color or motion.",
+        "Compare like-for-like p50 and p95 frame and staging times to the existing limits. Include a dense encounter, occluded markers and a reduced-motion capture."
+      ],
+      "proof": ["test", "capture", "measurement"]
+    },
+    {
+      "id": "ALLIES-01",
+      "priority": "P1",
+      "title": "Turn a map mark into a shared plan",
+      "why": "A newcomer should be useful to the alliance before they can lead an army.",
+      "next": "Connect one private alliance mark to a timed rally or supply request. Give a member one small action such as pledging a cart and an explicit way to decline.",
+      "needs": ["rust", "swift", "realm"],
+      "after": [],
+      "paths": [
+        "realm/src/rules/marks.rs",
+        "realm/src/rules/carts.rs",
+        "realm/src/rules/rally.rs",
+        "Sources/NullmereKit/Live/LiveDepthPanels.swift",
+        "realm/tests/marks.rs"
+      ],
+      "accept": [
+        "Run an officer, member and outsider. Only current members receive the destination and pledge state. A departing member loses visibility on the next update.",
+        "Fulfil, cancel and expire the request. Duplicate messages never spend goods twice. A late truce or missed muster explains the new options to both allies."
+      ],
+      "proof": ["test", "live"]
+    },
+    {
+      "id": "TRADE-01",
+      "priority": "P1",
+      "title": "Let allies send the resources a project actually needs",
+      "why": "Automatic cart loading can send three different goods when one ally is short of stone.",
+      "next": "Preview a stone-only convoy against current stores, capacity and toll. Compare the result at sender and receiver.",
+      "needs": ["rust", "swift", "realm"],
+      "after": [],
+      "paths": [
+        "Sources/NullmereLiveStage/LiveSession.swift",
+        "Sources/NullmereLive/LiveBook.swift",
+        "realm/src/rules/carts.rs",
+        "realm/tests/carts.rs"
+      ],
+      "accept": [
+        "Test exact capacity, one over, unaffordable quantities and rounding at small values. Account for all goods and tolls from departure through arrival.",
+        "The player sees what will arrive before committing. A replay, expired alliance or reconnect cannot duplicate a cart. Verify no unrelated resource changed."
+      ],
+      "proof": ["test", "live"]
+    },
+    {
+      "id": "MERE-01",
+      "priority": "P1",
+      "title": "Give scouts an original mystery on the black lake",
+      "why": "A cairn could reveal a choice that only makes sense in Nullmere. The experiment should earn its place alongside the existing rewards.",
+      "next": "Prototype one clue that points to a second shore location. Let the scout decide whether to share a route with allies. Keep reward authority and visibility in Rust.",
+      "needs": ["rust", "swift"],
+      "after": [],
+      "paths": [
+        "realm/src/rules/cairns.rs",
+        "realm/tests/cairns.rs",
+        "Sources/NullmereLive/LiveCairns.swift",
+        "Sources/NullmereLiveStage/LiveCard.swift"
+      ],
+      "accept": [
+        "Across 20 fixed seeds, show a reachable early route and a distinct route after a gate opens. Report unreachable cases and detour cost. A late arrival still has a useful choice.",
+        "Prove identical reward descriptions across clients, one claim per eligible player and no private clue leak. Document the cheaper option if the prototype adds no real decision."
+      ],
+      "proof": ["test", "measurement"]
+    },
+    {
+      "id": "MERE-02",
+      "priority": "P2",
+      "title": "Test whether players remember the lake",
+      "why": "An original mechanic should create a story an ally can retell.",
+      "next": "Compare the clue route to the ordinary cairn on comparable seeds with consenting pairs. Alternate which route each pair sees first.",
+      "needs": ["players", "realm", "mac"],
+      "after": ["MERE-01"],
+      "paths": [
+        "realm/src/rules/cairns.rs",
+        "Sources/NullmereLiveStage/LiveMapItems.swift",
+        "Sources/NullmereKit/Live/LiveGameView.swift"
+      ],
+      "accept": [
+        "Ask pairs independently what changed their route, what they chose to disclose and why. Record choices before offering any explanation.",
+        "Report raw counts of completed routes, voluntary cooperation and unaided recall the next day. Keep, redesign or remove the experiment using those observations."
+      ],
+      "proof": ["playtest"]
+    },
+    {
+      "id": "BALANCE-01",
+      "priority": "P1",
+      "title": "Find out whether victory can change hands",
+      "why": "Moonspires reset while some strategic holdings persist. A new alliance needs a plausible route to contest the next season.",
+      "next": "Run a deterministic two-season experiment with incumbents, challengers and day-14 entrants. Vary spawn location and coalition size without adding automated players to the shipped game.",
+      "needs": ["rust"],
+      "after": [],
+      "paths": [
+        "realm/src/rules/spire.rs",
+        "realm/tests/spire.rs",
+        "realm/tests/gates.rs",
+        "realm/tests/shrines.rs",
+        "realm/tests/scale.rs"
+      ],
+      "accept": [
+        "Publish seeds, starting resources, decision policies and failed routes. Compare time to first contested gate, first contribution and winner distribution across at least 20 seeds.",
+        "Demonstrate a viable counterplay path or quantify a lockout and test one reversible rules change. Never wipe cities or research to reset the experiment in a player realm."
+      ],
+      "proof": ["test", "measurement"]
+    },
+    {
+      "id": "BUILD-01",
+      "priority": "P1",
+      "title": "Keep progression interesting past the first task chain",
+      "why": "Later Keep levels need decisions beyond repeating the same upgrade.",
+      "next": "Trace the end of the initial task list. Compare a logistics route and a commander route to the next march slot, including the opportunity cost of each.",
+      "needs": ["rust"],
+      "after": [],
+      "paths": [
+        "realm/src/catalog.rs",
+        "realm/src/rules/tasks.rs",
+        "realm/src/rules/study.rs",
+        "realm/src/rules/command.rs",
+        "realm/tests/tasks.rs"
+      ],
+      "accept": [
+        "Show at least two feasible paths from ordinary inventories, with one meaningful trade-off each. Compare costs, idle time and alliance contributions through Keep 11, 17 and 22.",
+        "Run a late starter and a player recovering after a loss. Propose one improvement to a measured dead end and preserve tutorial rewards and saved progress."
+      ],
+      "proof": ["test", "measurement"]
+    },
+    {
+      "id": "REPORT-01",
+      "priority": "P1",
+      "title": "Explain a defeat and offer a recovery path",
+      "why": "Players need to know what they could change before committing another army.",
+      "next": "Trace one close battle from server outcome to mail. Explain wounded, losses and the next available recovery action using facts the recipient may see.",
+      "needs": ["rust", "swift"],
+      "after": [],
+      "paths": [
+        "realm/src/rules/battle.rs",
+        "realm/src/rules/siege.rs",
+        "realm/tests/battle.rs",
+        "Sources/NullmereLive/LiveBook.swift",
+        "Sources/NullmereKit/Live/LivePanels.swift"
+      ],
+      "accept": [
+        "Reconcile the battle record, hospital capacity and returning survivors for both sides. Cover full hospital, retreat, prisoner and missing-target cases.",
+        "A player can distinguish wounded from permanent losses and reach the relevant action. Never invent a counterfactual explanation or reveal an opponent's private roster."
+      ],
+      "proof": ["test"]
+    },
+    {
+      "id": "SAFETY-01",
+      "priority": "P1",
+      "title": "Keep the alliance welcoming during a conflict",
+      "why": "A player who mutes someone should know what changes, what remains public and how to get help.",
+      "next": "Trace one unwanted message through letters, alliance communication and notifications. Test the existing shut-out rule and document gaps in reporting and recovery.",
+      "needs": ["rust", "swift", "realm"],
+      "after": [],
+      "paths": [
+        "realm/src/rules/shun.rs",
+        "realm/src/rules/letters.rs",
+        "realm/tests/letters.rs",
+        "docs/REALM.md",
+        "Sources/NullmereKit/Live/LiveDepthPanels.swift"
+      ],
+      "accept": [
+        "Demonstrate block, reopen, unblock and membership changes with three synthetic players. Ordinary members cannot access moderator-only actions or unrelated conversations.",
+        "A blocked contact cannot reach the recipient through an alternate message surface. Legitimate gameplay notices remain intelligible. Document escalation and data retention boundaries."
+      ],
+      "proof": ["test", "live"]
+    },
+    {
+      "id": "LOAD-01",
+      "priority": "P1",
+      "title": "Measure a busy gate rather than an empty map",
+      "why": "A hundred independent requests cannot predict how a contested gate feels with many subscribed clients.",
+      "next": "Extend a disposable load scenario with synchronized arrivals and interested observers. Keep the current 100-player run as a control and bound the run time.",
+      "needs": ["rust", "swift", "realm"],
+      "after": [],
+      "paths": [
+        "realm/load.py",
+        "realm/load.sh",
+        "realm/tests/scale.rs",
+        "Tests/NullmereLiveTests/LiveRealmTests.swift"
+      ],
+      "accept": [
+        "Separate accepted orders, rule refusals, unexpected failures and timeouts. Record concurrency, offered load, update fan-out, delivery p50/p95/p99 and convergence after reconnect.",
+        "Repeat on identical seeds and compare with the control. Require zero duplicate rewards or divergent final ownership. Distinguish simulated players from network clients and a local run from production."
+      ],
+      "proof": ["test", "live", "measurement"]
+    },
+    {
+      "id": "ART-01",
+      "priority": "P1",
+      "title": "Give armies distinct silhouettes and purposeful motion",
+      "why": "Players should be able to recognize a unit and read what it is doing before they open a panel.",
+      "next": "Choose two often-confused troop types. Compare source rigs, pose timing and contact with the terrain. Improve one original Blender model and its motion through the existing pipeline.",
+      "needs": ["mac", "swift", "realm", "blender"],
+      "after": [],
+      "paths": [
+        "Art/blender/archer.py",
+        "Art/blender/canonical.py",
+        "scripts/build-models.sh",
+        "Tests/NullmereModelsTests/ClipTests.swift",
+        "Sources/NullmereLiveStage/LiveWindow.swift"
+      ],
+      "accept": [
+        "Show matched stills and a moving sequence for idle, travel and arrival at two distances in sun and moonlight. Check foot placement, silhouettes, riding posture where relevant and reduced motion.",
+        "Record export steps, source provenance, draw and memory cost, plus frame-time changes. Rebuild from the scripts and inspect the result in the live game."
+      ],
+      "proof": ["test", "capture", "measurement"]
+    },
+    {
+      "id": "SOUND-01",
+      "priority": "P1",
+      "title": "Hear a threat without losing the lake",
+      "why": "An incoming raid and a friendly return should suggest different actions, including when the map is busy.",
+      "next": "Trace real game events through the soundscape. Compare an incoming raid, a returning army and a rally call in the same ten seconds.",
+      "needs": ["swift", "mac", "device", "realm"],
+      "after": [],
+      "paths": [
+        "Sources/NullmereLiveStage/LiveSoundscape.swift",
+        "Sources/NullmereKit/Live/LiveSounds.swift",
+        "Tests/NullmereKitTests/LiveSoundsTests.swift",
+        "Tests/NullmereSoundTests/ScoreTests.swift"
+      ],
+      "accept": [
+        "Check event order, repeated messages, foreground changes and mute. Provide equivalent visual and accessibility signals with sound off.",
+        "Listen on speakers and headphones. Report intelligibility with music playing, clipping, voice crowding and what changed. Preserve the world's distinctive quiet moments."
+      ],
+      "proof": ["test", "hardware"]
+    },
+    {
+      "id": "PHONE-01",
+      "priority": "P1",
+      "title": "Continue the same city on a physical iPhone",
+      "why": "A simulator pairing test leaves network changes and device lifecycle unverified.",
+      "next": "Link two synthetic clients to the same test city on an authorized private test realm. Compare an order made on Mac with the view after waking the phone.",
+      "needs": ["swift", "mac", "phone", "realm"],
+      "after": [],
+      "paths": [
+        "Sources/NullmereCompanion/CompanionApp.swift",
+        "Sources/NullmereCompanion/CompanionView.swift",
+        "Sources/NullmereCompanion/CompanionKeychain.swift",
+        "scripts/smoke-test-companion.sh"
+      ],
+      "accept": [
+        "Verify successful pairing, expired and reused codes, background wake, loss and restoration of network, relaunch and unpairing. Both clients converge without a duplicate order.",
+        "Use the smallest supported screen available and larger text. Record OS, network and build. Exclude real account keys, pairing codes, player names and message bodies."
+      ],
+      "proof": ["live", "hardware"]
+    },
+    {
+      "id": "COUNSEL-01",
+      "priority": "P1",
+      "title": "Prove commanders give grounded advice on a real Mac",
+      "why": "A player needs a useful answer grounded in current city facts. Only the player can issue orders.",
+      "next": "Run the opt-in alliance question with the on-device model ready. Then change alliance or available stock between questions and try an unavailable action.",
+      "needs": ["mac", "model"],
+      "after": [],
+      "paths": [
+        "docs/COUNSEL.md",
+        "scripts/check-counsel.sh",
+        "Sources/NullmereKit/Live/LiveCounselSession.swift",
+        "Sources/NullmereLiveStage/LiveCounsel.swift",
+        "Tests/NullmereKitTests/LiveGameTests.swift"
+      ],
+      "accept": [
+        "Record model availability, first response time, tool use, evidence for stated costs and how often the answer stays grounded across repeated prompts.",
+        "Unsupported claims are corrected or clearly withheld. A failed response never carries an action into the next turn. No order occurs without explicit player confirmation."
+      ],
+      "proof": ["test", "hardware"]
+    },
+    {
+      "id": "FRAME-01",
+      "priority": "P1",
+      "title": "Keep the map responsive on a real Mac",
+      "why": "A virtual GPU and a physical laptop under sustained load give different evidence.",
+      "next": "Run the documented physical Mac measurements. Compare a crowded gateway with the same scene after 20 minutes of panning, selecting and reopening the city.",
+      "needs": ["mac", "device"],
+      "after": [],
+      "paths": [
+        "scripts/measure-mac.sh",
+        "scripts/perf-check.py",
+        "perf/baseline.json",
+        "Tests/NullmereKitTests/WorldPerformanceTests.swift"
+      ],
+      "accept": [
+        "Record chip, RAM, OS, build mode, resolution, refresh target, detail level, input latency, p50/p95 frame times and memory growth. Note skipped GPU metrics.",
+        "Compare like-for-like with an earlier build. Investigate any sustained missed frame budget or memory climb and report a retest. Preserve existing CI floors."
+      ],
+      "proof": ["measurement", "hardware"]
+    },
+    {
+      "id": "LIFE-01",
+      "priority": "P2",
+      "title": "Measure whether people choose to return",
+      "why": "Finishing a tutorial quickly says little about a player's reasons to return on day seven.",
+      "next": "Define a small consented study on an approved test realm. Compare newcomers who find an ally with those who never make contact. Record volunteered reasons to return or leave.",
+      "needs": ["players", "realm"],
+      "after": ["FIRST-02", "HOME-02"],
+      "paths": [
+        "docs/PLAYING.md",
+        "realm/src/rules/help.rs",
+        "realm/src/rules/marks.rs",
+        "Sources/NullmereLive/LiveNews.swift"
+      ],
+      "accept": [
+        "Before starting, define the cohort, pace, day windows, meaningful action and follow-up. Report eligible and observed counts for day 1, day 7 and shared actions. Distinguish withdrawals and missing observations.",
+        "Use aggregate outcomes and volunteered feedback. Identify a reversible improvement and repeat with a fresh cohort. Report uncertainty and selection effects. Do not infer causality or use pressure mechanics."
+      ],
+      "proof": ["playtest", "measurement"]
+    },
+    {
+      "id": "SEASON-01",
+      "priority": "P2",
+      "title": "Play a full contested season with human alliances",
+      "why": "A strategy game earns lasting trust when losing teams can recover and winning teams face new decisions.",
+      "next": "Plan an opt-in season on an authorized test realm. Agree on alliance sizes, pace, entry times, moderation coverage, stopping criteria and preservation of player progress.",
+      "needs": ["players", "realm"],
+      "after": ["BALANCE-01", "LOAD-01", "SAVE-01", "TRUST-01", "SAFETY-01", "TIME-01"],
+      "paths": [
+        "docs/REALM.md",
+        "docs/GO-LIVE.md",
+        "realm/src/rules/spire.rs",
+        "realm/src/rules/gates.rs",
+        "realm/src/rules/pacts.rs"
+      ],
+      "accept": [
+        "Observe at least two rival alliances, a late entrant, a negotiated truce, a contested route and the transition into another season. Compare the scoreboard with the realm result.",
+        "Collect what each side could have done differently, attendance by time zone, repeat participation and unresolved incidents. Use the evidence to reprioritize the next season without claiming market parity."
+      ],
+      "proof": ["live", "playtest", "measurement"]
+    }
+  ]
+}

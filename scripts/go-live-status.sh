@@ -34,7 +34,7 @@ sql() {
 }
 if [ -n "$token" ]; then
     realm_json="$(sql "SELECT * FROM realm")"
-    players_json="$(sql "SELECT * FROM player")"
+    if [ "$EXPECT_REALM" = 0 ]; then players_json="$(sql "SELECT id FROM player")"; fi
 fi
 realm="$(REALM="$realm_json" PLAYERS="$players_json" python3 -c '
 import json, os
@@ -44,7 +44,7 @@ def rows(text):
     return [dict(zip(names, row)) for row in result["rows"]]
 try:
     realm = rows(os.environ["REALM"])[0]
-    players = len(rows(os.environ["PLAYERS"]))
+    players = len(rows(os.environ["PLAYERS"])) if os.environ["PLAYERS"] else 0
     pace = "the realm proper" if realm["pace"] == 1 else "a trial realm at {0} times the pace".format(realm["pace"])
     print("{0}, {1} hexes from the lake to its edge|{2}".format(pace, realm["radius"], players))
 except Exception:
@@ -62,6 +62,14 @@ elif [ -n "$token" ]; then
 else
     line "1. The realm" "OUT OF REACH: nothing answers at $HOST"
     also "$publish"
+fi
+
+# A deployment health check has no need to touch credentials, release
+# metadata, the player list or the operator's hardware checks.
+if [ "$EXPECT_REALM" = 1 ]; then
+    [ -n "$realm" ] && exit 0
+    echo "error: the realm at $ADDRESS doesn't answer" >&2
+    exit 1
 fi
 
 # 2. The release: signed and notarized, or not yet.
@@ -100,8 +108,7 @@ else
 fi
 
 # 3. On a real Mac: the figures measured on Apple silicon, on record
-# (scripts/check-on-mac.sh). The rebuilt realm's counsel through Apple's
-# on-device model has no check on a real Mac yet (docs/GAPS.md).
+# (scripts/check-on-mac.sh). Model checks are opt-in and stay local.
 measured="$(ls perf/mac/*.json 2>/dev/null | tr '\n' ' ' || true)"
 if [ -n "$measured" ]; then
     line "3. The figures" "MEASURED: $measured"
@@ -110,7 +117,7 @@ else
     line "3. The figures" "NOT YET MEASURED"
     also "scripts/check-on-mac.sh  (on a Mac with Apple silicon)"
 fi
-line "3. Counsel" "NO CHECK YET on a real Mac: the rebuilt realm's counsel through Apple's on-device model (docs/GAPS.md)"
+line "3. Counsel" "ON DEVICE: scripts/check-counsel.sh  (Apple Intelligence, see docs/COUNSEL.md)"
 
 # 4. VoiceOver, listened to: no machine can tell how it sounds.
 line "4. VoiceOver" "BY EAR: docs/GO-LIVE.md, step 4 (CI audits every screen and walks the map: scripts/ui-test.sh)"
@@ -125,7 +132,3 @@ fi
 
 echo
 echo "$done_steps of the 4 steps a machine can check are done; step 4 is by ear."
-if [ "$EXPECT_REALM" = 1 ] && [ -z "$realm" ]; then
-    echo "error: the realm at $ADDRESS doesn't answer" >&2
-    exit 1
-fi

@@ -72,8 +72,7 @@ public final class OnlineShell {
     /// Where the app was built to go (its Info.plist's NullmereRealm, set by
     /// scripts/build-app.sh), or the realm proper.
     static func realmURL(in info: [String: Any]?) -> URL {
-        if let text = info?["NullmereRealm"] as? String, let url = URL(string: text),
-           url.scheme == "https" || url.scheme == "http", url.host() != nil, url.path().count > 1 {
+        if let text = info?["NullmereRealm"] as? String, LiveDoor.address(text) != nil, let url = URL(string: text) {
             return url
         }
         return maincloudURL
@@ -92,7 +91,7 @@ public final class OnlineShell {
             if !file.isEmpty {
                 return try await LiveDoor.open(server: server, database: database, keeping: FileIdentityStore(url: URL(fileURLWithPath: file)))
             }
-            let realm = "rebuilt \(server.host() ?? server.absoluteString)/\(database)"
+            let realm = "rebuilt \(address.identityKey)"
             return try await LiveDoor.open(server: server, database: database, keeping: KeychainIdentityStore(realm: realm))
         })
     }

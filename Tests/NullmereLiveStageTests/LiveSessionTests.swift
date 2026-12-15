@@ -125,6 +125,45 @@ final class LiveSessionTests: XCTestCase {
         XCTAssertEqual(line.asked.last, "close")
     }
 
+    func testClosingWhileOpeningCannotStartAWatchLater() async {
+        let (began, signal) = AsyncStream<Void>.makeStream()
+        let (waiting, resume) = AsyncStream<Void>.makeStream()
+        let line = StandInLine(rows: LiveWindowTests.rows())
+        let session = LiveSession(opening: {
+            signal.finish()
+            for await _ in waiting {}
+            return line
+        })
+        let opening = Task { await session.open() }
+        for await _ in began {}
+        session.close()
+        resume.finish()
+        await opening.value
+        XCTAssertEqual(session.phase, .opening)
+        XCTAssertNil(session.world.me)
+    }
+
+    func testReconnectKeepsTheMapAndClearsEvenWhenTheWorldIsUnchanged() async throws {
+        let line = StandInLine(rows: LiveWindowTests.rows())
+        let session = session(line)
+        await session.open()
+        let before = session.world
+        let version = session.windowVersion
+        line.setReconnecting(true)
+        for _ in 0..<50 where !session.reconnecting { try await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertTrue(session.reconnecting)
+        XCTAssertEqual(session.phase, .playing)
+        XCTAssertEqual(session.world, before)
+        line.setReconnecting(false)
+        for _ in 0..<50 where session.reconnecting { try await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertFalse(session.reconnecting)
+        XCTAssertEqual(session.windowVersion, version)
+        line.setReconnecting(true)
+        session.close()
+        session.refresh()
+        XCTAssertFalse(session.reconnecting)
+    }
+
     func testTheWindowFollowsTheLookOnceItStrays() async throws {
         let line = StandInLine(rows: LiveWindowTests.rows())
         let session = session(line)
@@ -1799,6 +1838,91 @@ final class LiveSessionTests: XCTestCase {
         XCTAssertFalse(session.commands(at: 2_015).contains { $0.act == .buyDeal(1) })
         XCTAssertTrue(session.commands(at: 2_015).contains { $0.act == .buyDeal(2) })
         XCTAssertFalse(session.world.taken(session.world.deals[0], at: 1_000 + 3 * 86_400), "three days on it is offered afresh")
+    }
+
+    func testAGathererCanBeCalledHomeFromItsSite() async throws {
+        var rows = LiveWindowTests.rows()
+        // Ada's march 3 reached site 5 first. Nobody is left to send from home.
+        rows["march"]?.removeAll { $0[0] != .number(3) }
+        rows["march"]?[0][4] = n(LiveMarch.working)
+        rows["site"]?[0][5] = n(3)
+        let line = StandInLine(rows: rows)
+        let session = session(line)
+        await session.open()
+        let army = try XCTUnwrap(session.world.marchLines().first)
+        session.selected = army.march.to
+        let selected = try XCTUnwrap(session.selection)
+        guard case .site(let site) = selected else { return XCTFail("The army strip selects its site") }
+        XCTAssertEqual(site.id, 5)
+        let card = session.card(for: selected)
+        XCTAssertEqual(card.title, "Timber, level 4")
+        XCTAssertEqual(card.buttons.map(\.act), [.recall(3)])
+        let recall = try XCTUnwrap(card.buttons.first)
+        XCTAssertEqual(recall.title, "Call home")
+        XCTAssertNil(recall.why)
+        await session.press(recall)
+        XCTAssertEqual(line.asked, ["recall 3"])
+
+        // No second recall, even if the site card still has its old row.
+        line.change {
+            $0["march"]?[0][4] = self.n(LiveMarch.returning)
+            $0["site"]?[0][5] = self.n(0)
+        }
+        session.refresh()
+        XCTAssertEqual(session.card(for: selected).buttons.map(\.act), [.send])
+        XCTAssertEqual(session.card(for: try XCTUnwrap(session.selection)).buttons.map(\.act), [.send])
+    }
+
+    func testRallyRecallNamesTheConsequenceAndEndsOnDeparture() async throws {
+        var rows = LiveWindowTests.rows()
+        let home = LiveHex(q: 10, r: -4)
+        let target = LiveHex(q: 8, r: -2)
+        rows["member"] = [[n(1), n(5), n(5), n(1_500)]]
+        rows["barrow"]?[0][3] = n(0)
+        rows["march"] = [[n(3), n(1), n(7), n(LiveMarch.rally), n(LiveMarch.mustering), n(home.packed), n(target.packed),
+                          n(9), n(2_000), n(2_060), n(40), .string("0a00fcff0800feff"), n(1)]]
+        rows["my_musters"] = [[n(3), n(20), n(1), .bool(false)]]
+        rows["my_rallies"] = [[n(20), n(5), n(1), .string("Ada"), n(9), n(0), n(target.packed), n(2), n(2_060),
+                               n(LiveRally.mustering), n(2), n(80)]]
+        let line = StandInLine(rows: rows)
+        let session = session(line)
+        await session.open()
+        let army = try XCTUnwrap(session.world.marchLines().first)
+        XCTAssertTrue(army.canRecall)
+        XCTAssertEqual(army.march.position(at: 2_030).x, home.centre.x)
+        func targetCard() -> LiveCard { session.card(for: session.selection(at: target)) }
+        let cancel = try XCTUnwrap(targetCard().buttons.last)
+        XCTAssertEqual(cancel.title, "Cancel rally")
+        XCTAssertEqual(cancel.act, .recall(3))
+        XCTAssertNil(cancel.why)
+        let other = session.card(for: session.selection(at: LiveHex(q: 14, r: -4)))
+        XCTAssertFalse(other.buttons.contains { $0.act == .recall(3) })
+        await session.press(cancel)
+        XCTAssertEqual(line.asked, ["recall 3"])
+
+        line.change { $0["my_rallies"]?[0][2] = self.n(2) }
+        session.refresh()
+        XCTAssertEqual(targetCard().buttons.last?.title, "Leave rally")
+        XCTAssertEqual(session.world.marchLines().first?.recallTitle, "Leave rally")
+        line.clear()
+        for state in [LiveMarch.going, LiveMarch.waiting, LiveMarch.fighting, LiveMarch.returning] {
+            line.change {
+                $0["march"]?[0][4] = self.n(state)
+                $0["my_rallies"]?[0][9] = self.n(LiveRally.marching)
+            }
+            session.refresh()
+            let away = try XCTUnwrap(session.world.marchLines().first)
+            XCTAssertFalse(away.canRecall)
+            if state == LiveMarch.waiting {
+                XCTAssertEqual(away.march.position(at: 2_030).x, target.centre.x)
+                XCTAssertEqual(away.doing, "Waiting for the other armies")
+            }
+            XCTAssertFalse(targetCard().buttons.contains { $0.act == .recall(3) })
+            let button = try XCTUnwrap(session.card(for: .army(away.march, own: true)).buttons.first)
+            XCTAssertEqual(button.why, state == LiveMarch.returning ? "That army is already on its way home." : "An army in a rally under way can't be called home.")
+            await session.press(button)
+        }
+        XCTAssertTrue(line.asked.isEmpty)
     }
 
     func testAnArmyChosenIsToldAndCanBeCalledHome() async throws {

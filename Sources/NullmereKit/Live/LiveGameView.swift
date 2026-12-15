@@ -118,7 +118,9 @@ public struct LiveGameView: View {
             Color.black.ignoresSafeArea()
             switch session.phase {
             case .opening:
-                LiveNotice(title: "Reaching the realm", words: "One moment.", button: nil, back: leave) {}
+                LiveNotice(title: "Reaching the realm",
+                           words: session.reconnecting ? "The connection dropped. Trying again…" : "One moment.",
+                           button: nil, back: leave) {}
             case .lost:
                 LiveNotice(title: "The realm can't be reached", words: "Check your connection, then try again.", button: "Try again", back: leave) {
                     Task { await session.open() }
@@ -173,6 +175,17 @@ public struct LiveGameView: View {
                 } else {
                     LiveHUD(session: session, panel: $panel, palette: $palette, leave: leave)
                 }
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if session.reconnecting && (session.phase == .playing || session.phase == .naming) {
+                Label("Reconnecting to the realm. Updates are paused.", systemImage: "wifi.slash")
+                    .font(.nm(LiveType.body))
+                    .foregroundStyle(LiveEmphasis.primary)
+                    .padding(.vertical, 6)
+                    .frame(maxWidth: .infinity)
+                    .background(.black.opacity(0.9))
+                    .accessibilityIdentifier("realm-reconnecting")
             }
         }
         // Drawn dark on dark whatever the Mac's appearance: the system's own
@@ -271,11 +284,23 @@ struct LiveNameCard: View {
     @State private var name = ""
     @FocusState private var focused: Bool
 
-    /// Whether the realm would take the name as it stands: three to
-    /// sixteen letters once tidied. The realm has the last word.
-    static func fits(_ name: String) -> Bool {
-        let tidy = name.split(separator: " ").joined(separator: " ")
-        return (3...16).contains(tidy.count)
+    /// Match rules/entry.rs. Rust counts Unicode scalars after folding
+    /// whitespace, so an emoji or a trailing hyphen can't pass on length.
+    static func problem(_ name: String) -> String? {
+        let tidy = name.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ").unicodeScalars
+        guard (3...16).contains(tidy.count), let first = tidy.first, let last = tidy.last else {
+            return "Use 3 to 16 characters."
+        }
+        func alphanumeric(_ letter: Unicode.Scalar) -> Bool {
+            letter.properties.isAlphabetic || letter.properties.numericType != nil
+        }
+        guard alphanumeric(first), alphanumeric(last) else {
+            return "Start and end with a letter or digit."
+        }
+        guard tidy.allSatisfy({ alphanumeric($0) || $0 == " " || $0 == "-" || $0 == "'" }) else {
+            return "Use letters, digits, spaces, hyphens or apostrophes."
+        }
+        return nil
     }
 
     var body: some View {
@@ -284,7 +309,7 @@ struct LiveNameCard: View {
                 .foregroundStyle(LiveEmphasis.primary)
             // Noted for a listening test, to type a name into it as a player would.
             let _ = PressableButtons.noteField("Your name in the realm") { [binding = $name] words in binding.wrappedValue = words }
-            TextField("Three to sixteen letters", text: $name)
+            TextField("3 to 16 characters", text: $name)
                 .textFieldStyle(.plain)
                 .font(.nm(LiveType.title))
                 .multilineTextAlignment(.center)
@@ -295,16 +320,18 @@ struct LiveNameCard: View {
                 .overlay(alignment: .bottom) {
                     Rectangle().fill(Palette.line(focused ? 0.7 : 0.35)).frame(height: 1)
                 }
+                .onChange(of: name) { _, _ in session.said = nil }
                 .onSubmit(join)
                 .accessibilityLabel("Your name in the realm")
-            if let said = session.said {
+            let issue = Self.problem(name)
+            if let said = session.said ?? (name.isEmpty ? nil : issue) {
                 Text(verbatim: said)
                     .font(.nm(LiveType.body))
                     .foregroundStyle(Palette.bad)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            QuietButton(title: "Found your city", prominent: true, enabled: Self.fits(name) && session.asking == 0,
-                        why: "A name needs at least 3 letters and at most 16.", action: join)
+            QuietButton(title: "Found your city", prominent: true, enabled: issue == nil && session.asking == 0,
+                        why: issue, action: join)
         }
         .padding(24)
         .frame(width: 340)
@@ -313,7 +340,7 @@ struct LiveNameCard: View {
     }
 
     private func join() {
-        guard Self.fits(name) else { return }
+        guard Self.problem(name) == nil, session.asking == 0 else { return }
         session.said = nil
         Task { await session.join(name: name) }
     }

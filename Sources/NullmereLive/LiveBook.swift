@@ -219,10 +219,25 @@ public struct LiveMarchLine: Equatable, Identifiable, Sendable {
     public let wounded: UInt64
     public let carrying: LiveGoods
     /// Whether it can be called home now.
-    public let canRecall: Bool
+    public var canRecall: Bool {
+        if march.kind == LiveMarch.rally { return march.state == LiveMarch.mustering }
+        return march.kind != LiveMarch.carts && (march.state == LiveMarch.going || march.state == LiveMarch.working)
+    }
+
+    /// Withdrawing the caller's army ends the rally for everyone.
+    public let recallTitle: String
 }
 
 extension LiveWorld {
+    /// The army can stand down while the rally is forming, even if
+    /// someone has already cleared its target from the map.
+    public var formingRallyArmy: LiveMarchLine? {
+        guard let mine = myRally, mine.state == LiveRally.mustering else { return nil }
+        return marchLines().first { line in
+            line.march.kind == LiveMarch.rally && line.canRecall && musters[line.id]?.rally == mine.id
+        }
+    }
+
     /// The highest level anything reaches, and the most soldiers a
     /// training building takes at a level, as the module's catalogue has
     /// them.
@@ -362,13 +377,22 @@ extension LiveWorld {
             case (LiveMarch.attack, LiveMarch.fighting): doing = "Attacking \(cities[march.target].map { "\($0.name)'s city" } ?? "a city")"
             case (LiveMarch.explore, LiveMarch.going): doing = cairns[march.target].map { "Scouting a level \($0.level) cairn" } ?? "Scouting a cairn"
             case (LiveMarch.raid, LiveMarch.going): doing = good.map { "On its way to fall on the army gathering \($0)" } ?? "On its way to fall on an army gathering"
+            case (LiveMarch.rally, LiveMarch.mustering): doing = "Forming up for a rally"
+            case (LiveMarch.rally, LiveMarch.going): doing = "Marching with the rally"
+            case (LiveMarch.rally, LiveMarch.waiting): doing = "Waiting for the other armies"
+            case (LiveMarch.rally, LiveMarch.fighting): doing = "Fighting with the rally"
             case (LiveMarch.carts, _):
                 let to = cities[march.target].map { "\($0.name)'s city" } ?? "an ally's city"
                 doing = haul.isNone ? "Carts on their way to \(to)" : "Carts on their way to \(to) with \(haul.words)"
             default: doing = haul.isNone ? "Coming home" : "Coming home with \(haul.words)"
             }
-            return LiveMarchLine(march: march, doing: doing, soldiers: march.soldiers, wounded: own.reduce(0) { $0 + $1.wounded }, carrying: haul,
-                                 canRecall: march.kind != LiveMarch.carts && (march.state == LiveMarch.going || march.state == LiveMarch.working))
+            var recallTitle = "Call home"
+            if march.kind == LiveMarch.rally, march.state == LiveMarch.mustering,
+               let muster = musters[march.id], let rally = rallies.first(where: { $0.id == muster.rally }) {
+                recallTitle = rally.caller == march.owner ? "Cancel rally" : "Leave rally"
+            }
+            return LiveMarchLine(march: march, doing: doing, soldiers: march.soldiers, wounded: own.reduce(0) { $0 + $1.wounded },
+                                 carrying: haul, recallTitle: recallTitle)
         }
     }
 

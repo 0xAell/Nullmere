@@ -203,8 +203,8 @@ pub(super) fn warn(db: &mut impl Db, city: &City, foe: u64, soldiers: u64, words
 /// False if there is nothing to attack.
 pub(super) fn besiege(db: &mut impl Db, march: &mut March) -> bool {
     let now = db.now();
-    // Gone, at peace, or its owner's alliance at truce with the attacker's since the army set out: nothing to attack.
-    let stands = Table::<City>::get(db, march.target).is_some_and(|city| city.hex == march.to && city.shield <= now && !super::at_truce(db, march.owner, city.owner));
+    // The city may have moved, gained peace or become an ally's on the road.
+    let stands = may_attack(db, march.owner, Hex::unpacked(march.to)).is_ok_and(|city| city.id == march.target);
     if !stands {
         return false;
     }

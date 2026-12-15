@@ -131,8 +131,6 @@ extension LiveSession {
         return nil
     }
 
-    /// A button to call a rally against what is chosen, for a member of an
-    /// alliance; none for anyone else.
     /// Shutting out the player whose city is chosen, or letting them back in.
     private func shunButton(_ player: UInt64) -> LiveCard.Button {
         let name = world.players[player]?.name ?? "them"
@@ -140,9 +138,14 @@ extension LiveSession {
             : .init(title: "Shut out \(name)", act: .shutOut(player), why: nil)
     }
 
-    private func rallyButton(why: String?) -> [LiveCard.Button] {
+    /// At the target chosen from the army strip, an army still forming up
+    /// can stand down. The caller's withdrawal cancels the whole rally.
+    private func rallyButton(at hex: LiveHex, why: String?) -> [LiveCard.Button] {
         guard world.myMembership != nil else { return [] }
         if let mine = world.myRally {
+            if mine.hex == hex, let army = world.formingRallyArmy {
+                return [.init(title: army.recallTitle, act: .recall(army.id), why: nil)]
+            }
             return [.init(title: "Call a rally", act: .rally, why: "Your army is in a rally already: \(world.rallyWords(mine, at: now))")]
         }
         return [.init(title: "Call a rally", act: .rally, why: why ?? cannotSend)]
@@ -265,22 +268,27 @@ extension LiveSession {
             let scout = world.building(LiveSession.scoutCamp) == nil ? "Raise a Scout Camp first." : cannotSend
             return LiveCard(title: city.name, lines: lines,
                             buttons: [.init(title: ready > 0 ? "Attack with \(soldiers(ready))" : "Attack", act: .send, why: why),
-                                      .init(title: "Scout", act: .scout, why: scout)] + rallyButton(why: peace) + [shunButton(city.owner)])
+                                      .init(title: "Scout", act: .scout, why: scout)] + rallyButton(at: city.hex, why: peace) + [shunButton(city.owner)])
 
         case .site(let site):
             let good = LiveSession.goods.indices.contains(site.kind - 1) ? LiveSession.goods[site.kind - 1] : "Goods"
+            let title = "\(good), level \(site.level)"
             var lines = ["\(LiveWords.grouped(site.left)) left to gather."]
             var why = cannotSend
-            // Whose army gathers here, said once: as a line, and in the same
-            // words as why no other may gather (the callout tells a why that
-            // is one of its lines once). Another player's army, not an
-            // ally's, may be fallen on.
             var raid: [LiveCard.Button] = []
             if site.gatherer != 0 {
-                let mine = world.myMarches.contains { $0.id == site.gatherer }
-                let owner = mine ? nil : world.marches[site.gatherer]?.owner
-                let whose = mine ? "Your army is gathering here."
-                    : owner.flatMap { world.shownName(of: $0) }.map { "\($0)'s army is gathering here." } ?? "Another army is gathering here."
+                // The army strip selects the site while a march works there.
+                // Its gatherer is a march ID. Check it still works this site.
+                let army = world.marches[site.gatherer].flatMap { march in
+                    march.kind == LiveMarch.gather && march.state == LiveMarch.working && march.target == site.id ? march : nil
+                }
+                if let army, army.owner == world.me?.id {
+                    lines.append("Your army is gathering here.")
+                    lines.append("Call it home to bring back what it has gathered so far.")
+                    return LiveCard(title: title, lines: lines, buttons: [.init(title: "Call home", act: .recall(army.id), why: nil)])
+                }
+                let owner = army?.owner
+                let whose = owner.flatMap { world.shownName(of: $0) }.map { "\($0)'s army is gathering here." } ?? "Another army is gathering here."
                 lines.append(whose)
                 why = whose
                 if let owner {
@@ -289,7 +297,7 @@ extension LiveSession {
                 }
             }
             if why == nil, let leaderLine { lines.append(leaderLine) }
-            return LiveCard(title: "\(good), level \(site.level)", lines: lines,
+            return LiveCard(title: title, lines: lines,
                             buttons: [.init(title: ready > 0 ? "Gather with \(soldiers(ready))" : "Gather", act: .send, why: why)] + raid)
 
         case .barrow(let barrow):
@@ -310,7 +318,7 @@ extension LiveSession {
             if energy < LiveWorld.energyAnAttack { rallyWhy = "A rally takes \(LiveWorld.energyAnAttack) energy. You have \(energy)." }
             if barrow.level > reach { rallyWhy = "A rally of yours may go against a barrow of level \(reach) at most." }
             return LiveCard(title: "Barrow, level \(barrow.level)", lines: lines,
-                            buttons: [.init(title: ready > 0 ? "Attack with \(soldiers(ready))" : "Attack", act: .send, why: why)] + rallyButton(why: rallyWhy))
+                            buttons: [.init(title: ready > 0 ? "Attack with \(soldiers(ready))" : "Attack", act: .send, why: why)] + rallyButton(at: barrow.hex, why: rallyWhy))
 
         case .gate(let gate):
             let mine = world.myMembership?.alliance
@@ -323,7 +331,7 @@ extension LiveSession {
             var why: String?
             if let opens = gatesOpenAt, opens > Int(seconds) { why = "The gates of the ridge may be stormed in \(LiveWords.spoken(opens - Int(seconds)))." }
             if gate.fighter != 0 { why = "Another rally is at that gate." }
-            return LiveCard(title: "Gate of the ridge", lines: lines, buttons: rallyButton(why: why))
+            return LiveCard(title: "Gate of the ridge", lines: lines, buttons: rallyButton(at: gate.hex, why: why))
 
         case .cairn(let cairn):
             // A scout, one soldier, finds what it holds the first time and comes home whole.
@@ -358,7 +366,7 @@ extension LiveSession {
             if guarded > Int(seconds) { why = "That holy site was taken lately. It may be stormed again in \(LiveWords.spoken(guarded - Int(seconds)))." }
             if let opens = shrinesOpenAt, opens > Int(seconds) { why = "The holy sites may be stormed in \(LiveWords.spoken(opens - Int(seconds)))." }
             if shrine.fighter != 0 { why = "Another rally is at that holy site." }
-            return LiveCard(title: shrine.name, lines: lines, buttons: rallyButton(why: why))
+            return LiveCard(title: shrine.name, lines: lines, buttons: rallyButton(at: shrine.hex, why: why))
 
         case .ward(let ward):
             let owner = world.alliances[ward.alliance].map { "[\($0.tag)] \($0.name)" } ?? "An alliance"
@@ -369,7 +377,7 @@ extension LiveSession {
             let ours = world.myMembership?.alliance == ward.alliance
             if !ours {
                 // Another alliance's: a rally of one's own may take it down.
-                return LiveCard(title: "Wardstone", lines: lines, buttons: rallyButton(why: nil))
+                return LiveCard(title: "Wardstone", lines: lines, buttons: rallyButton(at: ward.hex, why: nil))
             }
             let buttons: [LiveCard.Button] = world.isOfficer ? [.init(title: "Take it down", act: .razeWard(ward.id), why: nil)] : []
             return LiveCard(title: "Wardstone", lines: lines, buttons: buttons)
@@ -390,8 +398,12 @@ extension LiveSession {
                 lines.append("Led by \(leader.name).")
             }
             lines.append(line.wounded > 0 ? "\(soldiers(line.soldiers)), and \(LiveWords.grouped(line.wounded)) wounded." : "\(soldiers(line.soldiers)).")
-            let why = line.canRecall ? nil : (march.state == LiveMarch.fighting ? "That army is fighting. Wait for the fight to end." : "That army is already on its way home.")
-            return LiveCard(title: "Your army", lines: lines, buttons: [.init(title: "Call home", act: .recall(march.id), why: why)])
+            let why: String?
+            if line.canRecall { why = nil }
+            else if march.state == LiveMarch.returning { why = "That army is already on its way home." }
+            else if march.kind == LiveMarch.rally { why = "An army in a rally under way can't be called home." }
+            else { why = "That army is fighting. Wait for the fight to end." }
+            return LiveCard(title: "Your army", lines: lines, buttons: [.init(title: line.recallTitle, act: .recall(march.id), why: why)])
 
         case .land(let hex, let ground):
             let name = ground.flatMap { LiveSession.grounds.indices.contains(Int($0)) ? LiveSession.grounds[Int($0)] : nil }

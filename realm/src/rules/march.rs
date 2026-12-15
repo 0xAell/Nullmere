@@ -274,11 +274,20 @@ pub(super) fn load(db: &impl Db, march: &March) -> u64 {
     borne * (100 + leading_of(db, march).carries) / 100
 }
 
+/// Whole steps walked or goods gathered so far on the current leg.
+fn progress(march: &March, now: Seconds, total: u64) -> u64 {
+    let gone = (now - march.departed).max(0) as u64;
+    let whole = (march.arrives - march.departed).max(1) as u64;
+    total * gone.min(whole) / whole
+}
+
 /// What a march has gathered comes off its site, which is free again,
 /// and gone when nothing is left (another is set somewhere): the goods.
-pub(super) fn off_site(db: &mut impl Db, march: &March, amount: u64) -> Goods {
+pub(super) fn off_site(db: &mut impl Db, march: &March, capacity: u64) -> Goods {
     let Some(mut site) = Table::<Site>::get(db, march.target) else { return Goods::NONE };
-    let amount = amount.min(site.left);
+    // The timer was set for what the site could give. Halfway through
+    // a thin site the army has gathered half of that, not half a load.
+    let amount = progress(march, db.now(), capacity.min(site.left));
     site.left -= amount;
     site.gatherer = 0;
     let gathered = of_kind(site.kind, amount);
@@ -292,17 +301,11 @@ pub(super) fn off_site(db: &mut impl Db, march: &March, amount: u64) -> Goods {
     gathered
 }
 
-/// How much a march at work has gathered so far: its load by the share of
-/// its work's time gone.
-pub(super) fn gathered_so_far(db: &impl Db, march: &March) -> u64 {
-    let (gone, whole) = ((db.now() - march.departed).max(0) as u64, (march.arrives - march.departed).max(1) as u64);
-    load(db, march) * gone.min(whole) / whole
-}
-
 /// A march takes what it has gathered from its site: the amount comes off
 /// the site and goes into the march's haul.
-fn take(db: &mut impl Db, march: &March, amount: u64) {
-    let gathered = off_site(db, march, amount);
+fn take(db: &mut impl Db, march: &March) {
+    let capacity = load(db, march);
+    let gathered = off_site(db, march, capacity);
     let amount: u64 = gathered.parts().iter().sum();
     if amount > 0 {
         db.insert(Haul { march: march.id, owner: march.owner, grain: gathered.grain, timber: gathered.timber, stone: gathered.stone, moonsalt: gathered.moonsalt });
@@ -422,8 +425,7 @@ pub fn arrive(db: &mut impl Db, march: u64) {
             db.update(march);
         }
         March::WORKING => {
-            let amount = load(db, &march);
-            take(db, &march, amount);
+            take(db, &march);
             let way = way_back(&march);
             turn_home(db, march, way);
         }
@@ -480,13 +482,11 @@ pub fn recall(db: &mut impl Db, player: u64, march: u64) -> Result<March, Refusa
             _ => Err(Refusal::RallyUnderWay),
         };
     }
-    let now = db.now();
-    let (gone, whole) = ((now - march.departed).max(0) as u64, (march.arrives - march.departed).max(1) as u64);
     match march.state {
         March::GOING => {
             // Where it stands on its way: as many steps along as its time gone.
             let way = hex::decode(&march.route);
-            let steps = ((way.len() as u64 - 1) * gone.min(whole) / whole) as usize;
+            let steps = progress(&march, db.now(), way.len() as u64 - 1) as usize;
             let mut back: Vec<Hex> = way[..=steps].to_vec();
             back.reverse();
             db.cancel(march.timer);
@@ -497,9 +497,8 @@ pub fn recall(db: &mut impl Db, player: u64, march: u64) -> Result<March, Refusa
             turn_home(db, march.clone(), back);
         }
         March::WORKING => {
-            let amount = load(db, &march) * gone.min(whole) / whole;
             db.cancel(march.timer);
-            take(db, &march, amount);
+            take(db, &march);
             let way = way_back(&march);
             turn_home(db, march.clone(), way);
         }

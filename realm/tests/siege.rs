@@ -339,6 +339,23 @@ fn crates_in_the_satchel_are_not_carried_off_and_are_opened_after() {
 }
 
 #[test]
+fn an_army_turns_home_if_the_city_has_become_an_allys_on_the_way() {
+    let (mut db, (ada, hers), (bryn, his)) = neighbours(&[(Troops::Spearmen, 1, 50)], &[]);
+    end_peace(&mut db, his.id);
+    let attack = db.call(|db| rules::send(db, ada, Hex::unpacked(his.hex), March::ATTACK, &spears(50))).unwrap();
+    db.insert(Building { id: 0, city: hers.id, kind: Kind::Embassy as u8, level: 1 });
+    let alliance = db.call(|db| rules::found_alliance(db, ada, "Keepers", "KEP")).unwrap();
+    db.call(|db| rules::join_alliance(db, bryn, alliance.id)).unwrap();
+
+    until(&mut db, attack.arrives);
+    let back = Table::<March>::get(&db, attack.id).unwrap();
+    assert_eq!(back.state, March::RETURNING);
+    until(&mut db, back.arrives);
+    assert_eq!(rules::troop(&db, hers.id, Troops::Spearmen, 1).ready, 50);
+    assert!(reports(&db, bryn).iter().all(|report| report.kind != Report::DEFENCE));
+}
+
+#[test]
 fn an_army_that_finds_its_city_at_peace_comes_home() {
     // Two armies set out against Bryn; the first takes his city, and the
     // second arrives to find it at peace.

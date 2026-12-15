@@ -21,7 +21,7 @@ struct CompanionView: View {
             Group {
                 switch session.phase {
                 case .opening:
-                    ProgressView("Reaching the realm")
+                    ProgressView(session.reconnecting ? "Trying to reconnect…" : "Reaching the realm")
                 case .lost:
                     VStack(spacing: 12) {
                         Text("The realm can't be reached.")
@@ -31,6 +31,16 @@ struct CompanionView: View {
                     CompanionLink(session: session)
                 case .playing:
                     CompanionHome(session: session)
+                }
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if session.reconnecting && (session.phase == .playing || session.phase == .naming) {
+                    Label("Reconnecting to the realm. Updates are paused.", systemImage: "wifi.slash")
+                        .font(.callout)
+                        .padding(8)
+                        .frame(maxWidth: .infinity)
+                        .background(.regularMaterial)
+                        .accessibilityIdentifier("realm-reconnecting")
                 }
             }
             .navigationTitle("Nullmere")
@@ -203,7 +213,7 @@ struct CompanionHome: View {
                                 }
                                 Spacer()
                                 if line.canRecall {
-                                    Button("Call home") { Task { await session.recall(march: line.march.id) } }
+                                    Button(line.recallTitle) { Task { await session.recall(march: line.march.id) } }
                                         .buttonStyle(.borderless)
                                         .disabled(session.asking > 0)
                                 }
