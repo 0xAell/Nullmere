@@ -116,6 +116,22 @@ final class SubscriptionMirrorTests: XCTestCase {
         XCTAssertTrue(mirror.rows(of: "my_replies").isEmpty)
     }
 
+    func testAKeyAloneCanRemoveButCannotReplaceARow() {
+        for partial in ["[0]", #"{"id":0,"version":8}"#] {
+            let mirror = SubscriptionMirror()
+            let old = #"[0,7,"good"]"#
+            let complete = initial([table("status", inserts: [old])])
+            XCTAssertTrue(mirror.apply(complete))
+            let before = mirror.snapshot()
+            XCTAssertFalse(mirror.apply(light([table("status", deletes: ["[0]"], inserts: [partial])])))
+            XCTAssertFalse(mirror.isLive)
+            XCTAssertEqual(mirror.snapshot(), before)
+            XCTAssertTrue(mirror.apply(complete))
+            XCTAssertTrue(mirror.apply(light([table("status", deletes: ["[0]"], inserts: [])])))
+            XCTAssertTrue(mirror.rows(of: "status").isEmpty)
+        }
+    }
+
     func testAnIncompleteSnapshotNeverReplacesGoodRowsOrCountsAsAConnection() {
         let mirror = SubscriptionMirror()
         XCTAssertTrue(mirror.apply(initial([table("status", inserts: [#"[0,7,"good"]"#])])))

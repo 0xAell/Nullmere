@@ -159,7 +159,7 @@ public final class SubscriptionMirror: @unchecked Sendable {
                     deletes.append(row)
                 }
                 for value in added {
-                    guard let row = Self.keyedRow(value, of: table, key: key) else { return .invalid }
+                    guard let row = Self.keyedRow(value, of: table, key: key, inserting: true) else { return .invalid }
                     inserts.append(row)
                 }
             }
@@ -183,8 +183,10 @@ public final class SubscriptionMirror: @unchecked Sendable {
         return .changed
     }
 
-    private static func keyedRow(_ value: Any, of table: Table, key: Int) -> [JSONValue]? {
-        guard let row = row(value, of: table), row.indices.contains(key) else { return nil }
+    private static func keyedRow(_ value: Any, of table: Table, key: Int, inserting: Bool = false) -> [JSONValue]? {
+        // A deletion needs only a key. A replacement must also carry
+        // every requested column, or the typed world could lose a city.
+        guard let row = row(value, of: table, requireAllColumns: inserting), row.indices.contains(key) else { return nil }
         switch row[key] {
         case .string, .number, .bool: return row
         default: return nil
@@ -195,14 +197,20 @@ public final class SubscriptionMirror: @unchecked Sendable {
     /// transaction's rows come as JSON arrays of their values in that
     /// order, the first rows as JSON objects by column; each is the text
     /// of its JSON.
-    static func row(_ value: Any, of table: Table) -> [JSONValue]? {
+    static func row(_ value: Any, of table: Table, requireAllColumns: Bool = false) -> [JSONValue]? {
         var read = value
         if let text = value as? String {
             guard let parsed = try? JSONSerialization.jsonObject(with: Data(text.utf8)) else { return nil }
             read = parsed
         }
-        if let values = read as? [Any] { return values.map(JSONValue.init(parsed:)) }
-        if let byName = read as? [String: Any] { return table.columns.map { byName[$0].map(JSONValue.init(parsed:)) ?? .null } }
+        if let values = read as? [Any] {
+            guard !requireAllColumns || values.count >= table.columns.count else { return nil }
+            return values.map(JSONValue.init(parsed:))
+        }
+        if let byName = read as? [String: Any] {
+            guard !requireAllColumns || table.columns.allSatisfy({ byName[$0] != nil }) else { return nil }
+            return table.columns.map { byName[$0].map(JSONValue.init(parsed:)) ?? .null }
+        }
         return nil
     }
 
