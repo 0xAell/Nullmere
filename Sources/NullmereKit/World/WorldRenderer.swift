@@ -494,6 +494,7 @@ final class WorldRenderer {
         guard let commandBuffer = encode(frame, scene: scene, in: target.pass) else { return nil }
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
+        guard commandBuffer.status == .completed else { return nil }
         return (commandBuffer.gpuEndTime - commandBuffer.gpuStartTime) * 1000
     }
 

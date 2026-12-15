@@ -44,7 +44,7 @@ final class WorldPerformanceTests: XCTestCase {
             for frame in 0..<85 {
                 let uniforms = FrameUniforms.make(camera: camera, size: size, pixelsPerPoint: 2 * fraction, time: Float(3 + Double(frame) / 60),
                                                   motion: 1, radius: state.map.radius, terrain: terrain, hovered: seat, selected: seat)
-                if let ms = renderer.measureFrame(uniforms, into: target) { times.append(ms) }
+                times.append(try XCTUnwrap(renderer.measureFrame(uniforms, into: target), "Metal failed to render frame \(frame)"))
             }
             let settled = Array(times.dropFirst(5)).sorted()
             let median = settled[settled.count / 2]
@@ -71,7 +71,7 @@ final class WorldPerformanceTests: XCTestCase {
             let uniforms = FrameUniforms.make(camera: camera, size: size, pixelsPerPoint: 2 * fraction, time: Float(3 + Double(frame) / 60),
                                               motion: 1, radius: state.map.radius, terrain: terrain, hovered: seat, selected: seat,
                                               daylight: .day)
-            if let ms = renderer.measureFrame(uniforms, into: target) { times.append(ms) }
+            times.append(try XCTUnwrap(renderer.measureFrame(uniforms, into: target), "Metal failed to render frame \(frame)"))
         }
         let settled = Array(times.dropFirst(5)).sorted()
         print("PERFMETRIC world.gpu.scale28.day.p50 \(String(format: "%.3f", settled[settled.count / 2]))")
@@ -168,7 +168,7 @@ final class WorldPerformanceTests: XCTestCase {
                                                   motion: 1, radius: state.map.radius, terrain: terrain, hovered: nil, selected: nil)
                 XCTAssertTrue(uniforms.casts, "Close in, the moon casts shadows")
                 if !casting { uniforms.cast(nil) }
-                if let ms = renderer.measureFrame(uniforms, scene: scene, into: target) { times.append(ms) }
+                times.append(try XCTUnwrap(renderer.measureFrame(uniforms, scene: scene, into: target), "Metal failed to render frame \(frame)"))
             }
             let settled = Array(times.dropFirst(5)).sorted()
             medians[casting] = settled[settled.count / 2]
@@ -227,7 +227,7 @@ final class WorldPerformanceTests: XCTestCase {
                 let uniforms = FrameUniforms.make(camera: camera, size: size, pixelsPerPoint: 2 * fraction, time: Float(3 + Double(frame) / 60),
                                                   motion: 1, radius: state.map.radius, terrain: terrain, hovered: nil, selected: nil,
                                                   daylight: way.daylight)
-                if let ms = renderer.measureFrame(uniforms, scene: scene, into: target) { times.append(ms) }
+                times.append(try XCTUnwrap(renderer.measureFrame(uniforms, scene: scene, into: target), "Metal failed to render frame \(frame)"))
             }
             let settled = Array(times.dropFirst(5)).sorted()
             medians[way.name] = settled[settled.count / 2]
