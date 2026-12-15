@@ -296,3 +296,9 @@ Blender-authored unit models landed through the day: spearman, archer, lantern-b
 
 - Update ~11 PM: Development remains paused since Nov 19 at ael's call. Main tip is still c6e63b7 (Point the trailer, download and clone links at 0xAell/Nullmere).
 - CI: the CI run on 74f94e2 finished green; the Realm rules run on 827e4ae finished green. No CI or Realm rules run on c6e63b7.
+
+## 2026-12-15
+
+- Development remains paused since Nov 19 at ael's call. Main tip is still f2c81ee (Point the Mac launcher, news feed, Stillwater and documentation at the current GitHub owner).
+- CI: the CI run on f2c81ee finished green; the Realm rules run on 827e4ae finished green.
+- Still open: the ad blocker is not yet called done; on-device Apple model answers and the companion app on a real iPhone remain unverified on hardware.
