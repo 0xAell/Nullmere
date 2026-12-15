@@ -49,7 +49,40 @@ public struct LiveLearningLine: Equatable, Identifiable, Sendable {
     public let risesAt: Int
 }
 
+/// The exact goods offered on screen and the project they would fund.
+public struct LiveSpireGift: Equatable, Sendable {
+    public let alliance: UInt64
+    public let season: UInt64
+    public let stage: Int
+    public let goods: LiveGoods
+
+    public func shortage(in world: LiveWorld, at seconds: Double) -> String? {
+        let stock = world.stock?.goods(at: seconds) ?? LiveGoods()
+        let missing = stock.short(of: goods)
+        return missing.isNone ? nil : LiveBlock.short(missing).words
+    }
+}
+
 extension LiveWorld {
+    /// Moonsalt has its own button. A city can send it without spending
+    /// other goods, even after the entire ordinary cost has been paid.
+    public var spireGifts: [LiveSpireGift] {
+        guard let alliance = myMembership?.alliance else { return [] }
+        let spire = mySpire
+        let current = season?.number ?? spire?.season ?? 1
+        let completed = spire?.stage ?? 0
+        guard completed < LiveSpire.stages, (spire?.risesAt ?? 0) == 0,
+              (spire?.season ?? current) == current else { return [] }
+        let stage = completed + 1
+        let needed = (spire?.given ?? LiveGoods()).short(of: LiveSpire.cost(stage: stage))
+        let supplies = LiveGoods(grain: min(10_000, needed.grain), timber: min(10_000, needed.timber),
+                                 stone: min(10_000, needed.stone))
+        let salt = LiveGoods(moonsalt: min(1_000, needed.moonsalt))
+        return [supplies, salt].filter { !$0.isNone }.map {
+            LiveSpireGift(alliance: alliance, season: current, stage: stage, goods: $0)
+        }
+    }
+
     /// The day of the realm it is at a moment, counted from its opening at
     /// its pace.
     public func today(at seconds: Double) -> UInt64 {

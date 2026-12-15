@@ -491,8 +491,8 @@ struct LiveAllianceDepth: View {
     let session: LiveSession
     let seconds: Double
 
-    /// What one gift gives: ten thousand of each good asked.
-    static let gift = LiveGoods(grain: 10_000, timber: 10_000, stone: 10_000)
+    /// A contribution toward alliance research.
+    static let researchGift = LiveGoods(grain: 10_000, timber: 10_000, stone: 10_000)
 
     var body: some View {
         let world = session.world
@@ -534,19 +534,28 @@ struct LiveAllianceDepth: View {
                 let won = season.victor == 0 ? "" : " Won by \(season.victorName)."
                 LiveSmall(words: "Season \(season.number): \(LiveWords.spoken(season.left(at: seconds))) left.\(won)", dim: true)
             }
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(verbatim: "Stage \(stage) of \(LiveSpire.stages)")
-                    .font(.nm(LiveType.body, weight: .medium))
-                    .foregroundStyle(LiveEmphasis.primary)
-                Spacer(minLength: 0)
-                if stage < LiveSpire.stages, (spire?.risesAt ?? 0) == 0 {
-                    QuietButton(title: "Give", enabled: session.asking == 0, name: "Give to the Moonspire", why: nil) { Task { await session.giveToSpire(LiveAllianceDepth.gift) } }
-                }
-            }
+            Text(verbatim: "Stage \(stage) of \(LiveSpire.stages)")
+                .font(.nm(LiveType.body, weight: .medium))
+                .foregroundStyle(LiveEmphasis.primary)
             if let spire, spire.risesAt > 0 {
                 LiveSmall(words: "The next stage stands in \(LiveWords.spoken(max(spire.risesAt - Int(seconds), 0))).")
             } else if stage < LiveSpire.stages {
                 LiveSmall(words: "Given toward the next: \((spire?.given ?? LiveGoods()).words), of \(LiveSpire.cost(stage: stage + 1).words).", dim: true)
+            }
+
+            ForEach(world.spireGifts, id: \.goods.parts) { gift in
+                let shortage = gift.shortage(in: world, at: seconds)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        LiveSmall(words: gift.goods.sentence)
+                        if let shortage { LiveSmall(words: shortage, dim: true) }
+                    }
+                    Spacer(minLength: 0)
+                    QuietButton(title: "Give", enabled: session.asking == 0 && !session.reconnecting && shortage == nil,
+                                name: "Give \(gift.goods.words) to the Moonspire", why: shortage) {
+                        Task { await session.giveToSpire(gift) }
+                    }
+                }
             }
 
             let learning = world.learningLines()
@@ -562,7 +571,7 @@ struct LiveAllianceDepth: View {
                             .foregroundStyle(LiveEmphasis.primary)
                         Spacer(minLength: 0)
                         if line.cost != nil, line.risesAt == 0 {
-                            QuietButton(title: "Give", enabled: session.asking == 0, name: "Give toward \(line.name)") { Task { await session.giveToLearning(topic: line.id, LiveAllianceDepth.gift) } }
+                            QuietButton(title: "Give", enabled: session.asking == 0, name: "Give toward \(line.name)") { Task { await session.giveToLearning(topic: line.id, LiveAllianceDepth.researchGift) } }
                         }
                     }
                     if line.risesAt > 0 {

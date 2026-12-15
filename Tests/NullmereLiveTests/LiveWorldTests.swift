@@ -8,6 +8,35 @@ import XCTest
 final class LiveWorldTests: XCTestCase {
     private func n(_ value: Double) -> JSONValue { .number(value) }
 
+    func testMoonspireGiftsCoverOnlyOutstandingCosts() {
+        var rows: [String: [[JSONValue]]] = [
+            "me": [[n(1), n(9), .string("Ada"), n(1_000), .bool(true), n(1_000)]],
+            "member": [[n(1), n(4), n(5), n(1_000)]],
+        ]
+        func offers() -> [LiveGoods] { LiveWorld(snapshot: rows).spireGifts.map(\.goods) }
+        let supplies = LiveGoods(grain: 10_000, timber: 10_000, stone: 10_000)
+        let salt = LiveGoods(moonsalt: 1_000)
+        XCTAssertEqual(offers(), [supplies], "An alliance can begin without a spire row.")
+        func stage(_ stage: Double, rising: Double = 0, given: [Double] = [0, 0, 0, 0]) {
+            rows["spire"] = [[n(4), .string("Keepers"), n(1), n(stage), n(rising), n(0)] + given.map(n)]
+        }
+        for completed in 0..<LiveSpire.stages {
+            stage(Double(completed))
+            XCTAssertEqual(offers(), completed < 2 ? [supplies] : [supplies, salt])
+        }
+        stage(2, given: [910_000, 899_990, 0, 89_999])
+        XCTAssertEqual(offers(), [LiveGoods(timber: 10, stone: 10_000), LiveGoods(moonsalt: 1)])
+        stage(2, given: [900_000, 900_000, 900_000, 90_000])
+        XCTAssertEqual(offers(), [])
+        stage(2, rising: 9_000)
+        XCTAssertEqual(offers(), [])
+        stage(5)
+        XCTAssertEqual(offers(), [])
+        rows["member"] = nil
+        rows["spire"] = nil
+        XCTAssertEqual(offers(), [])
+    }
+
     func testAHexIsKeptAsOneNumberAsTheModuleKeepsIt() {
         for (q, r) in [(0, 0), (-128, 127), (300, -7), (-1, -1)] {
             let hex = LiveHex(q: q, r: r)

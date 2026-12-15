@@ -1021,6 +1021,36 @@ final class LiveSessionTests: XCTestCase {
         XCTAssertTrue(session.commands(at: 2_015).contains(LiveCommand(title: "Summon a commander at the Tavern, with a summons, of 1", act: .draw)))
     }
 
+    func testMoonspireContributionChecksTheDisplayedGiftBeforeSending() async throws {
+        var rows = LiveWindowTests.rows()
+        rows["member"] = [[n(1), n(5), n(5), n(1_500)]]
+        rows["season"] = [[n(1), n(1_000), n(2_420_200), n(0), .string(""), n(0)]]
+        rows["spire"] = [[n(5), .string("Keepers"), n(1), n(2), n(0), n(0), n(900_000), n(900_000), n(900_000), n(89_500)]]
+        rows["my_stock"] = [[n(7), n(0), n(0), n(0), n(499), n(2_000), n(0), n(0), n(0), n(0), n(0), n(0), n(0), n(0), n(200_000)]]
+        let line = StandInLine(rows: rows)
+        let session = session(line)
+        await session.open()
+        let gift = try XCTUnwrap(session.world.spireGifts.first)
+        XCTAssertEqual(gift.goods, LiveGoods(moonsalt: 500))
+        await session.giveToSpire(gift)
+        XCTAssertEqual(session.said, "You need 1 moonsalt more.")
+        XCTAssertTrue(line.asked.isEmpty)
+
+        // A teammate contributes after the panel was drawn.
+        line.change {
+            $0["my_stock"]?[0][4] = self.n(500)
+            $0["spire"]?[0][9] = self.n(89_501)
+        }
+        await session.giveToSpire(gift)
+        XCTAssertTrue(line.asked.isEmpty, "Never silently substitute a different gift.")
+        let updated = try XCTUnwrap(session.world.spireGifts.first)
+        await session.giveToSpire(updated)
+        XCTAssertEqual(line.asked, ["give [0, 0, 0, 499] to the Moonspire"])
+        line.change { $0["member"] = nil }
+        await session.giveToSpire(updated)
+        XCTAssertEqual(line.asked.count, 1)
+    }
+
     func testRalliesGatesAndWardstonesAreCalledFromTheirCards() async throws {
         var rows = LiveWindowTests.rows()
         rows["my_troops"] = [[n(7 << 16 | 1 << 8 | 1), n(7), n(1), n(1), n(40), n(0)]]

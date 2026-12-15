@@ -155,9 +155,15 @@ wait for the last one to arrive before fighting. A new truce can turn
 the rally back. A passage pact lets two alliances use each other's gates.
 
 Holy sites open after three realm days and the ridge gates after seven.
-Contribute through **Alliance → The Moonspire**. The first alliance to
-finish all five stages wins. Its leader becomes Lord of the Mere. The
-Moonspires fall at the season change, and your city carries on.
+Open **Alliance → The Moonspire** to contribute. Each **Give** button
+sends the amounts beside it, up to 10,000 each of grain, timber and stone.
+From stage three, a separate button gives up to 1,000 moonsalt. If your
+allies have already covered a resource, the next offer leaves it out.
+Check the amounts before giving. You cannot take a contribution back.
+
+The first alliance to finish all five stages wins. Its leader becomes
+Lord of the Mere. The Moonspires fall at the season change, and your city
+carries on.
 
 A season lasts 28 days at the pace in effect when it begins. Check the
 Moonspire countdown on a local realm where the pace may have changed
