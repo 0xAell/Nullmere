@@ -1,4 +1,4 @@
-.PHONY: build run doctor dev play check test check-shader app smoke smoke-realm smoke-menu clean
+.PHONY: build run today agent-check doctor dev play check test check-shader app smoke smoke-realm smoke-menu clean
 
 build:
 	swift build
@@ -17,8 +17,16 @@ dev: doctor
 play:
 	NULLMERE_REALM="$${SERVER:-http://127.0.0.1:3000}/$${DATABASE:-nullmere}" swift run NullmereLauncher
 
+# Read-only. Pass explicit capabilities with the CLI in AGENTS.md.
+today:
+	@python3 -I agents/daily.py today
+
+agent-check:
+	@python3 -I agents/daily.py check
+	@python3 -I agents/test_daily.py
+
 # Fast checks for contributors. No server or Xcode required.
-check:
+check: agent-check
 	scripts/check-scripts.sh
 	cargo test --manifest-path realm/Cargo.toml --locked --quiet
 

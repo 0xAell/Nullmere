@@ -80,6 +80,12 @@ ran in the iOS Simulator. These are test captures from a specific build.
 
 ## Contributing
 
+For the next playable change, open the [development board](agents/BOARD.md).
+The [daily checklist](AGENTS.md) works with any coding agent or a human
+contributor. Run `make today` to pick a task for your tools and see its
+acceptance tests. The [quality targets](agents/README.md) explain what
+still needs a real device, a live realm or a group of players.
+
 `make check` runs the Rust rules and script tests without a server or
 Xcode. `swift test` covers the Swift packages. For a full playthrough
 against a disposable database, run `realm/check.sh` after

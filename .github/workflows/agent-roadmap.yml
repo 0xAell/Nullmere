@@ -1,0 +1,25 @@
+name: Development roadmap
+
+# Check every PR. Moving a Swift file can invalidate a card without touching agents/.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  roadmap:
+    name: Daily brief, evidence and links
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify tasks, dependencies and generated board
+        run: python3 -I agents/daily.py check
+      - name: Exercise the public CLI in temporary repositories
+        run: python3 -I agents/test_daily.py
