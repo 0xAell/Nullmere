@@ -109,38 +109,23 @@ make smoke-realm           # publish realm/ to the SpacetimeDB server on this Ma
 scripts/ui-test.sh         # through Xcode's UI testing: every screen put to its accessibility audit, the map walked as VoiceOver walks it
 ```
 
-The Mac workflow runs on macOS 26 for relevant pull requests and pushes.
-The realm workflow runs on Linux. Real on-device generation is opt-in. CI keeps the
-screenshots of the launcher, the realm's front door, the world and the
-phone, two seconds of the great battle and of the seat's town in motion as
-the world's renderer draws them (`world-battle-motion.gif`,
-`world-town-motion.gif`, from `WorldRenderTests`), and each test's time,
-slowest first, beside them on the `ci-shots` branch
-(`<run>/test-times.txt`; `scripts/push-ci-shots.sh`).
+For a pull request, look for the `screenshots` artifact in the macOS 26
+workflow run. On pushes, CI also saves captures and test timings under the
+run number on the `ci-shots` branch. Match the run to the commit you are
+reviewing.
 
-Line coverage is held to a floor for each module, on macOS and, for the
-rules, the realm and the launcher's logic, on Linux too (`scripts/coverage.py`). On macOS,
-CI's summary lists the files with the most lines no test runs, and the
-lines themselves (the command-line entry points, the launcher's and the
-steward's, have no floor: CI runs both whole). What remains is mostly what a test can't
-reach: `init(coder:)` stubs no window calls, SwiftUI state's initial values,
-the fallbacks drawn when Metal or sound fails, the live environment's
-closures (downloading the news, opening a link, quitting), trackpad
-gestures and Apple's on-device model. To check a real reply, follow
-[the counsel guide](COUNSEL.md). A few more are reached only by hand: a
-menu's items, and VoiceOver's actions on the map (a test process has no
-assistive technology to build SwiftUI's accessibility tree for).
+The [Mac workflow](../.github/workflows/ci.yml) sets the Swift modules'
+line coverage thresholds. `scripts/coverage.py` reports the files and lines
+the tests missed. The [Linux workflow](../.github/workflows/realm-check.yml)
+tests the Rust rules and selected Swift suites, including a live realm
+playthrough. For checks that need real hardware, follow the
+[counsel guide](COUNSEL.md) and the [VoiceOver checklist](GO-LIVE.md#4-listen-to-it-with-voiceover).
 
-Speed is held too (`scripts/perf-check.py`, against `perf/baseline.json`):
-the tests print the GPU time of the world's frames at three zooms, the
-lake's, panning, the models staged for a frame, the marks over the world
-and the flat map's, an order's way through the realm and a watch of
-twelve keepers, and each must stay within half again its baseline, a frame
-never over a 60 Hz frame's 16.7 ms on CI's virtual GPU. A slow runner
-widens the CPU figures' allowance by its pace, timed on plain work none of
-it the game's, up to twice. `scripts/measure-mac.sh` takes the same figures
-on a real Mac, where a ProMotion display's 120 Hz is what to read them
-against.
+`scripts/perf-check.py` compares frame times and the CPU cost of staging
+the live world with [the performance baseline](../perf/baseline.json).
+The baseline lists the limits for each metric. Check the log for skipped
+GPU measurements. For results on a physical Mac, run `scripts/measure-mac.sh`
+and record the hardware and build alongside the figures.
 
 ## Debug builds
 

@@ -148,7 +148,8 @@ your army free. Carts cannot be recalled.
 
 For a shared target, choose **Call a rally**. Allies join from **Alliance**
 before the muster ends. While the rally forms, the caller can choose
-**Cancel rally** and other members can choose **Leave rally**. Both\ncontrols are also in **Alliance** if the target disappears. A lone
+**Cancel rally** and other members can choose **Leave rally**. Both
+controls are also in **Alliance** if the target disappears. A lone
 caller stands down. After departure, recall is unavailable. The armies
 wait for the last one to arrive before fighting. A new truce can turn
 the rally back. A passage pact lets two alliances use each other's gates.

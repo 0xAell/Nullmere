@@ -142,13 +142,25 @@ jobs:
           }
           tail -n 5 build-client.log
 
+      # Exercise the HTTP and WebSocket transports and the subscription
+      # mirror on Linux, independently of the live server below.
+      - name: Test the Swift realm transport on Linux
+        run: |
+          set -eo pipefail
+          stdbuf -oL -eL swift test --skip-build --filter NullmereRealmTests 2>&1 | tee realm-transport.log
+          total="$(awk '/Executed [0-9]+ tests?,/ {total=$0} END {print total}' realm-transport.log)"
+          if ! grep -Eq "Executed [1-9][0-9]* tests?, with 0 failures" <<< "$total" || grep -qi "skipped" realm-transport.log; then
+            echo "::error::Expected a nonempty NullmereRealmTests run with no skips or failures. $total"
+            exit 1
+          fi
+
       # The realm's own check starts the server and leaves it running.
       - name: Check the realm
         run: realm/check.sh
 
       - name: Play the realm through its Swift client
         run: |
-          spacetime publish --server http://127.0.0.1:3000 --bin-path realm/target/wasm32-unknown-unknown/release/realm.wasm --yes --delete-data nullmere-client
+          spacetime publish --server http://127.0.0.1:3000 --bin-path realm/target/wasm32-unknown-unknown/release/realm.wasm --yes --delete-data=never nullmere-client
           spacetime call --server http://127.0.0.1:3000 nullmere-client set_pace 60
           NULLMERE_REALM_CHECK=http://127.0.0.1:3000/nullmere-client stdbuf -oL -eL swift test --skip-build --filter NullmereLiveTests 2>&1 | tee realm-client.log || true
           total="$(grep "Executed .* tests" realm-client.log | tail -n 1)"
@@ -193,4 +205,4 @@ jobs:
           # What failed, again, at the log's very foot, where its tail finds
           # it: the steps after a failing one bury its own account.
           echo "== What failed"
-          grep -hE ": error: |' failed \(" realm-client.log realm-stage.log pure-swift.log build-client.log 2>/dev/null | head -n 40 || true
+          grep -hE ": error: |' failed \(" realm-transport.log realm-client.log realm-stage.log pure-swift.log build-client.log 2>/dev/null | head -n 40 || true
