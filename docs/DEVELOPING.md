@@ -263,6 +263,28 @@ sheet of stills from it, as the assets of the `trailer` pre-release:
 https://github.com/0xAell/Nullmere/releases/download/trailer/nullmere-trailer.mp4
 (the stills: `nullmere-trailer-stills.jpg` beside it).
 
+### The Last Stone
+
+[The Last Stone](https://github.com/0xAell/Nullmere/releases/download/trailer/nullmere-the-last-stone.mp4)
+is a 34-second edit of the full trailer. It follows the last stage of a
+Moonspire, a march and a battle into the eclipse. The three README loops
+are cut directly from the full trailer. The gameplay screenshots on the front page
+come from the Mac app running against a test realm.
+
+To reproduce the edit, use the 119-second master above and FFmpeg with
+libx264. Run the command from the repository root with an empty output
+directory. The script writes local files and leaves the release untouched.
+
+```sh
+bash docs/trailer-cut.sh build/trailer/nullmere-trailer.mp4 build/cut
+```
+
+The [edit script](trailer-cut.sh) records the source checksum and cut times.
+If the master changes, check the transition into the eclipse, the sound
+at each cut and the return to the first frame of each loop. Review the
+MP4 before adding it to the trailer release. Keep the MP4 out of Git and
+copy only the three reviewed GIFs into `docs/images/`.
+
 ## Models made in Blender
 
 The models made in Blender are made by scripts in `Art/blender`, run by

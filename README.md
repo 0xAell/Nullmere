@@ -1,30 +1,66 @@
+<h1 align="center">
+  <a href="https://github.com/0xAell/Nullmere/releases/tag/trailer"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/eaten-moon.jpg">
+    <img src="docs/images/nullmere.gif" width="800" alt="Nullmere Online — the eclipse over the black lake">
+  </picture></a>
+</h1>
+
 <p align="center">
-  <img src="Packaging/AppIcon.png" width="96" height="96" alt="A full moon reflected in a black lake">
+  <b>Nullmere Online</b> is a persistent strategy game for Mac set on the shores of a dead lake.
+</p>
+<p align="center">
+  <a href="https://github.com/0xAell/Nullmere/releases/download/trailer/nullmere-the-last-stone.mp4"><b>The Last Stone</b> · 0:34 · 33 MB</a> &nbsp;·&nbsp;
+  <a href="https://github.com/0xAell/Nullmere/releases/download/trailer/nullmere-trailer.mp4">Full trailer · 1:59 · 293 MB</a> &nbsp;·&nbsp;
+  <a href="https://github.com/0xAell/Nullmere/releases/tag/trailer">Films and stills</a>
 </p>
 
-<h1 align="center">Nullmere Online</h1>
+Your alliance needs stone to start the next stage of its Moonspire.
+A rival army is on the road. Do you contribute to the spire or strengthen
+your city walls?
+
+Found a city beyond the ridge. To reach the lake, negotiate passage through
+one of six gates or rally your allies to take it. The first alliance to
+finish all five stages of its Moonspire wins the [season](docs/PLAYING.md#alliances-and-the-season).
+When the season ends, the spires fall. Your city stays.
 
 <p align="center">
-  <b>A persistent strategy game for Mac, set on the shores of a dead lake.</b><br>
-  <a href="https://github.com/0xAell/Nullmere/releases/tag/trailer">Watch the trailer</a> ·
-  <a href="#build-and-run">Run a local world</a> ·
+  <a href="https://github.com/0xAell/Nullmere/releases/tag/trailer"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/seat-at-night.jpg">
+    <img src="docs/images/town.gif" width="48%" alt="A walled keep by the lake at night">
+  </picture></a>
+  <a href="https://github.com/0xAell/Nullmere/releases/tag/trailer"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/battle.jpg">
+    <img src="docs/images/battle.gif" width="48%" alt="Riders converge on a moonlit field">
+  </picture></a>
+  <br>
+  <em>Scenes from the in-engine trailer. Both films are MP4 downloads with an original score.</em>
+</p>
+
+<p align="center">
+  <a href="#build-and-run"><b>Run a local world</b></a> ·
   <a href="docs/PLAYING.md">Player guide</a> ·
-  <a href="docs/REALM.md">Inside the realm</a>
+  <a href="docs/REALM.md">Inside the realm</a> ·
+  <a href="agents/BOARD.md">Development board</a>
 </p>
+
+## From the running game
+
+**Playable locally.** The Mac client connects to a SpacetimeDB realm you run.
+While the realm runs, builders finish their work and armies march even
+after you close the app. A public server and a signed Mac release are
+still on the
+[launch checklist](docs/GO-LIVE.md).
 
 <p align="center">
-  <a href="https://github.com/0xAell/Nullmere/releases/tag/trailer"><img src="docs/images/seat-at-night.jpg" width="900" alt="A walled keep with lit windows, its town and fields by moonlight"></a>
+  <a href="https://github.com/0xAell/Nullmere/blob/fe993eea6ea19548fcf953002bf8c610b05968f3/1239/rebuilt-city.png"><img src="https://raw.githubusercontent.com/0xAell/Nullmere/fe993eea6ea19548fcf953002bf8c610b05968f3/1239/rebuilt-city.png" width="48%" alt="House panel showing the cost and time to upgrade the Keep"></a>
+  <a href="https://github.com/0xAell/Nullmere/blob/fe993eea6ea19548fcf953002bf8c610b05968f3/1239/rebuilt-barrow.png"><img src="https://raw.githubusercontent.com/0xAell/Nullmere/fe993eea6ea19548fcf953002bf8c610b05968f3/1239/rebuilt-barrow.png" width="48%" alt="Level 14 barrow showing the attack cost and the need to clear level 13 first"></a>
 </p>
 
-Found a city on the outer shore. Six passes cross the ridge into the rich
-country near the lake. A convoy can bring your allies the last stone they
-need for a Moonspire, but sending it leaves less for your own walls. The
-same world keeps moving after you close the lid.
-
-**In development.** Play today by running a local SpacetimeDB realm.
-The public server and signed Mac release are still on the
-[launch checklist](docs/GO-LIVE.md). The [iPhone companion](docs/DEVELOPING.md#the-phone)
-connects to the same world with a code from your Mac.
+[Mac run 1239](https://github.com/0xAell/Nullmere/actions/runs/49614120373) captured the
+[map](https://github.com/0xAell/Nullmere/blob/fe993eea6ea19548fcf953002bf8c610b05968f3/1239/rebuilt-world.png), the two views above and the
+[rankings](https://github.com/0xAell/Nullmere/blob/fe993eea6ea19548fcf953002bf8c610b05968f3/1239/rebuilt-rankings.png) with twelve scripted neighbors.
+The [iPhone companion](https://github.com/0xAell/Nullmere/blob/fe993eea6ea19548fcf953002bf8c610b05968f3/1239/companion-home.png) ran in the iOS Simulator.
+[Pair your phone](docs/PLAYING.md#your-phone) to check on the same city.
 
 ## Build and run
 
@@ -49,20 +85,6 @@ Run `make dev` again to resume the same world. New local worlds run at
 60× speed for testing. Use `PACE=1 make dev` on the first launch for normal
 time. `make doctor` checks the tools without starting a server.
 
-## From the running game
-
-<p align="center">
-  <a href="https://github.com/0xAell/Nullmere/blob/f128016acbd86a5c47d026a5fe80dd1865b4942e/1235/rebuilt-world.png"><img src="https://raw.githubusercontent.com/0xAell/Nullmere/f128016acbd86a5c47d026a5fe80dd1865b4942e/1235/rebuilt-world.png" width="900" alt="Mac gameplay with the map, a new city, nearby players and the current task"></a>
-</p>
-
-[Mac run 1235](https://github.com/0xAell/Nullmere/actions/runs/49414955656)
-opened the launcher, joined a local realm with twelve other players and
-captured the [city](https://github.com/0xAell/Nullmere/blob/f128016acbd86a5c47d026a5fe80dd1865b4942e/1235/rebuilt-city.png),
-[a barrow](https://github.com/0xAell/Nullmere/blob/f128016acbd86a5c47d026a5fe80dd1865b4942e/1235/rebuilt-barrow.png)
-and [rankings](https://github.com/0xAell/Nullmere/blob/f128016acbd86a5c47d026a5fe80dd1865b4942e/1235/rebuilt-rankings.png).
-The [companion](https://github.com/0xAell/Nullmere/blob/f128016acbd86a5c47d026a5fe80dd1865b4942e/1235/companion-home.png)
-ran in the iOS Simulator. These are test captures from a specific build.
-
 ## How it works
 
 | Follow a question | Start here |
@@ -71,12 +93,7 @@ ran in the iOS Simulator. These are test captures from a specific build.
 | How does a city come back after the network drops? | [WebSocket watch](Sources/NullmereRealm/RealmWatch.swift), [subscription tests](Tests/NullmereRealmTests/SubscriptionMirrorTests.swift) and [live session](Sources/NullmereLiveStage/LiveSession.swift) |
 | How does the game draw a whole continent? | [The visible map](Sources/NullmereLiveStage/LiveWindow.swift), [Metal renderer](Sources/NullmereKit/World/WorldRenderer.swift) and [frame budgets](perf/baseline.json) |
 | How do commanders know what happened? | [On-device counsel](docs/COUNSEL.md) and [the tools it can use](Sources/NullmereKit/Live/LiveCounselSession.swift) |
-| Where do the music and cinematics come from? | [Orchestral synthesis](Sources/NullmereSound/), [shot staging](Sources/NullmereTrailer/) and the [trailer build](docs/DEVELOPING.md#the-trailer) |
-
-<p align="center">
-  <img src="docs/images/battle.jpg" width="49%" alt="Riders charge between spears and bows at night">
-  <img src="docs/images/eaten-moon.jpg" width="49%" alt="An eclipsed moon reflected whole in the still lake">
-</p>
+| Where do the music and cinematics come from? | [Orchestral synthesis](Sources/NullmereSound/), [shot staging](Sources/NullmereTrailer/) and the [trailer edits](docs/DEVELOPING.md#the-last-stone) |
 
 ## Contributing
 
