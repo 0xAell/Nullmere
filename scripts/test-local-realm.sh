@@ -59,7 +59,7 @@ reject nullmere extra
 [ ! -f calls ] || { echo "Unexpected CLI call during validation or resume" >&2; exit 1; }
 
 serve --new nullmere
-grep -q '^build --locked --release --target wasm32-unknown-unknown$' calls
+grep -q '^build --locked --release --target-dir target --target wasm32-unknown-unknown$' calls
 grep -q "^publish --server $SERVER .* --delete-data=never nullmere$" calls
 grep -q "^call --server $SERVER nullmere set_pace 11$" calls
 

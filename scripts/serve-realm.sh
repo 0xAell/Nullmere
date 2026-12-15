@@ -68,7 +68,7 @@ if ! rustup target list --installed | grep -qx wasm32-unknown-unknown; then
     rustup target add wasm32-unknown-unknown
 fi
 echo "Building the realm's module..."
-(cd realm && cargo build --locked --release --target wasm32-unknown-unknown)
+(cd realm && cargo build --locked --release --target-dir target --target wasm32-unknown-unknown)
 spacetime login show --token >/dev/null 2>&1 || spacetime login --server-issued-login "$SERVER"
 spacetime publish --server "$SERVER" --bin-path realm/target/wasm32-unknown-unknown/release/realm.wasm --yes --delete-data=never "$DATABASE"
 if [ "$existing" = false ]; then

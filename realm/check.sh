@@ -34,7 +34,7 @@ echo "== The rules at a thousand players, in release"
 (cd realm && cargo test --locked --quiet --release --test scale -- --ignored --nocapture)
 
 echo "== The module, built"
-(cd realm && cargo build --locked --quiet --release --target wasm32-unknown-unknown)
+(cd realm && cargo build --locked --quiet --release --target-dir target --target wasm32-unknown-unknown)
 ls -l realm/target/wasm32-unknown-unknown/release/realm.wasm
 
 if ! realm_ping "$HOST"; then
