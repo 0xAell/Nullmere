@@ -219,13 +219,15 @@ extension SpacetimeHTTP {
     /// the queries read, its columns in the order its module declares
     /// them, and the column that tells its rows apart.
     public func watch(_ queries: [String], token: String, tables: [String: SubscriptionMirror.Table],
+                      disconnected: @escaping @Sendable () -> Void = {},
                       changed: @escaping @Sendable () -> Void) async -> (any RealmWatch)? {
         guard let address = SpacetimeSubscription.address(server: server, database: database) else { return nil }
         #if !canImport(Darwin)
         // Without the system's WebSockets, only a realm reached plainly.
         guard address.scheme == "ws" else { return nil }
         #endif
-        let watch = SpacetimeWatch(address: address, token: token, queries: queries, tables: tables, changed: changed)
+        let watch = SpacetimeWatch(address: address, token: token, queries: queries, tables: tables,
+                                   disconnected: disconnected, changed: changed)
         watch.start()
         return watch
     }

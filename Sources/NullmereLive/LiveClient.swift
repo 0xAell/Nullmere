@@ -32,6 +32,8 @@ public final class LiveClient: @unchecked Sendable {
         self.credentials = credentials
     }
 
+    deinit { watching?.stop() }
+
     /// A line to a realm's database on a server, as the identity given, or
     /// as a new one the server makes: keep its credentials to come back
     /// as the same player.
@@ -45,11 +47,13 @@ public final class LiveClient: @unchecked Sendable {
     // MARK: Reading
 
     /// Begins watching the realm: its rows as they stand, then every
-    /// change as it happens; `changed` is told each time. False where no
-    /// subscription can be opened (the client can still read with `read`).
+    /// change as it happens. `changed` also signals a connection loss.
+    /// False where no subscription can be opened (the client can still
+    /// read with `read`).
     @discardableResult
     public func watch(changed: @escaping @Sendable () -> Void = {}) async -> Bool {
-        let watch = await transport.watch(LiveSchema.queries, token: credentials.token, tables: LiveSchema.tables, changed: changed)
+        let watch = await transport.watch(LiveSchema.queries, token: credentials.token, tables: LiveSchema.tables,
+                                          disconnected: changed, changed: changed)
         keep(watch)
         return watch != nil
     }
@@ -57,9 +61,10 @@ public final class LiveClient: @unchecked Sendable {
     /// Keeps a subscription in place of the one kept, which is stopped.
     private func keep(_ watch: (any RealmWatch)?) {
         lock.lock()
-        defer { lock.unlock() }
-        watching?.stop()
+        let previous = watching
         watching = watch
+        lock.unlock()
+        previous?.stop()
     }
 
     /// Whether the realm's rows are coming as they change.
@@ -67,6 +72,12 @@ public final class LiveClient: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return watching?.mirror?.isLive ?? false
+    }
+
+    public var reconnecting: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return watching?.reconnecting ?? false
     }
 
     /// The realm as the subscription has it now; empty until it takes.

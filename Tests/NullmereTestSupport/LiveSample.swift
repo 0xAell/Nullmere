@@ -70,6 +70,7 @@ public final class StandInLine: LiveLine, @unchecked Sendable {
     private var refusal: String?
     private var reachable = true
     private var broken = false
+    private var retrying = false
 
     public init(rows: [String: [[JSONValue]]] = [:], reachable: Bool = true) {
         self.rows = rows
@@ -83,6 +84,15 @@ public final class StandInLine: LiveLine, @unchecked Sendable {
     }
 
     public var world: LiveWorld { LiveWorld(snapshot: locked { rows }) }
+    public var reconnecting: Bool { locked { retrying } }
+
+    public func setReconnecting(_ value: Bool) {
+        let notify = locked { () -> (@Sendable () -> Void)? in
+            retrying = value
+            return told
+        }
+        notify?()
+    }
     public var asked: [String] { locked { calls } }
 
     /// Changes the rows held, and tells whoever watches.

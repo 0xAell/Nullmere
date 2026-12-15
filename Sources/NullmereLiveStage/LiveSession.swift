@@ -10,6 +10,7 @@ import Observation
 /// without a server.
 public protocol LiveLine: AnyObject, Sendable {
     var world: LiveWorld { get }
+    var reconnecting: Bool { get }
     func watch(changed: @escaping @Sendable () -> Void) async -> Bool
     func close()
     func join(name: String) async throws
@@ -103,6 +104,10 @@ public protocol LiveLine: AnyObject, Sendable {
     func buyDeal(_ deal: UInt64) async throws
 }
 
+extension LiveLine {
+    public var reconnecting: Bool { false }
+}
+
 extension LiveClient: LiveLine {}
 
 /// What lies at a hex the player has chosen.
@@ -180,6 +185,8 @@ public final class LiveSession {
     public static let furthestScale = 22.0
 
     public private(set) var phase: Phase = .opening
+    /// Keep the last world visible while the subscription retries.
+    public private(set) var reconnecting = false
     public private(set) var world = LiveWorld()
     /// What the realm last would not do, in its own words, or a thing
     /// done that wants saying, until put away.
@@ -219,6 +226,7 @@ public final class LiveSession {
     public private(set) var standingVersion = 0
 
     @ObservationIgnored private var line: (any LiveLine)?
+    @ObservationIgnored private var watchVersion: UInt64 = 0
     @ObservationIgnored private let door: @Sendable () async throws -> any LiveLine
     @ObservationIgnored private let clock: @Sendable () -> Double
     @ObservationIgnored private var staged: (stage: WorldStage, relief: Relief, terrain: TerrainMesh)?
@@ -267,12 +275,25 @@ public final class LiveSession {
 
     /// Begins watching the realm. Its rows come as they change from here on.
     public func open() async {
+        watchVersion &+= 1
+        let version = watchVersion
+        reconnecting = false
         if phase == .lost { phase = .opening }
         if line == nil {
-            line = try? await door()
+            let opened = try? await door()
+            guard version == watchVersion else { return }
+            line = opened
         }
-        let live = await line?.watch { [weak self] in
-            Task { @MainActor in self?.refresh() }
+        let opening = line
+        let live = await opening?.watch { [weak self] in
+            Task { @MainActor in
+                guard let self, self.watchVersion == version else { return }
+                self.refresh()
+            }
+        }
+        guard version == watchVersion else {
+            if opening !== line { opening?.close() }
+            return
         }
         guard live == true else {
             phase = .lost
@@ -283,13 +304,19 @@ public final class LiveSession {
 
     /// Stops watching.
     public func close() {
+        watchVersion &+= 1
+        reconnecting = false
         line?.close()
+        line = nil
     }
 
     /// Takes the realm's rows as they now stand, noting what happened since
     /// the last.
     public func refresh() {
-        guard let latest = line?.world else { return }
+        guard let line else { return }
+        let recovering = line.reconnecting
+        if reconnecting != recovering { reconnecting = recovering }
+        let latest = line.world
         guard latest != world || phase == .opening else { return }
         for item in LiveWorld.told(from: world, to: latest, at: now) {
             told += 1
