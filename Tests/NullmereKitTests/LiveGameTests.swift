@@ -554,10 +554,24 @@ final class LiveGameTests: XCTestCase {
         session.said = "Another player has that name."
         XCTAssertGreaterThan(try drawn(LiveNameCard(session: session), width: 400, height: 260, as: "live-name.png"), 80)
         session.said = nil
-        XCTAssertTrue(LiveNameCard.fits("Ada"))
-        XCTAssertTrue(LiveNameCard.fits("  Ada   of the Lake "), "tidied as the realm tidies it")
-        XCTAssertFalse(LiveNameCard.fits("Al"))
-        XCTAssertFalse(LiveNameCard.fits(String(repeating: "a", count: 17)))
+        XCTAssertNil(LiveNameCard.problem("Ada"))
+        XCTAssertNil(LiveNameCard.problem("  Ada   of the Lake "), "tidied as the realm tidies it")
+        XCTAssertNotNil(LiveNameCard.problem("Al"))
+        XCTAssertNotNil(LiveNameCard.problem(String(repeating: "a", count: 17)))
+        XCTAssertNil(LiveNameCard.problem("Надя 2"))
+        XCTAssertNil(LiveNameCard.problem("O'Neil-9"))
+        XCTAssertNil(LiveNameCard.problem("Ada\t\n of the Mere"))
+        XCTAssertNotNil(LiveNameCard.problem("-Ada"))
+        XCTAssertNotNil(LiveNameCard.problem("Ada'"))
+        XCTAssertNotNil(LiveNameCard.problem("A🌙a"))
+        XCTAssertNotNil(LiveNameCard.problem("A.d.a"))
+        line.setReconnecting(true)
+        session.refresh()
+        XCTAssertTrue(session.reconnecting)
+        XCTAssertGreaterThan(try drawn(LiveGameView(session: session), width: 900, height: 600), 80)
+        line.setReconnecting(false)
+        session.refresh()
+        XCTAssertFalse(session.reconnecting)
         XCTAssertTrue(line.asked.isEmpty, "Drawing asks the realm nothing")
     }
 
@@ -838,7 +852,7 @@ final class LiveGameTests: XCTestCase {
         counselled["my_commanders"] = [[n(11), n(1), .string("Corwen"), n(3), n(4), n(200), n(0)]]
         let (advised, _) = await playing(counselled)
         let grounded = try XCTUnwrap(advised.counsel(of: 11))
-        let talk = LiveCounselSession(counsel: grounded, speaker: { asked in "Look to the barrows, my lord. You asked: \(asked)" })
+        let talk = LiveCounselSession(counsel: grounded, speaker: { asked, _ in "Look to the barrows, my lord. You asked: \(asked)" })
         talk.ask("What now?")
         for _ in 0..<100 where talk.answering {
             try await Task.sleep(nanoseconds: 20_000_000)
@@ -850,11 +864,11 @@ final class LiveGameTests: XCTestCase {
         // A number nothing told them is asked after once, and the answer
         // taken again; one that still stands is shown as not told; one the
         // player said is theirs to hear again.
-        let corrected = LiveCounselSession(counsel: grounded, speaker: { asked in
+        let corrected = LiveCounselSession(counsel: grounded, speaker: { asked, _ in
             asked.hasPrefix("You named 7319,") ? "Raise the Farm, my lord." : "Raise the Farm for 7,319 timber, my lord."
         })
-        let stubborn = LiveCounselSession(counsel: grounded, speaker: { _ in "Raise the Farm for 7,319 timber, my lord." })
-        let echoing = LiveCounselSession(counsel: grounded, speaker: { _ in "Then 7,319 timber it is, my lord." })
+        let stubborn = LiveCounselSession(counsel: grounded, speaker: { _, _ in "Raise the Farm for 7,319 timber, my lord." })
+        let echoing = LiveCounselSession(counsel: grounded, speaker: { _, _ in "Then 7,319 timber it is, my lord." })
         corrected.ask("What now?")
         stubborn.ask("What now?")
         echoing.ask("I have 7319 timber.")
@@ -1017,7 +1031,7 @@ final class LiveGameTests: XCTestCase {
         var counselled = rows()
         counselled["my_commanders"] = [[n(11), n(1), .string("Corwen"), n(3), n(4), n(200), n(0)]]
         let (advised, _) = await playing(counselled)
-        let talk = LiveCounselSession(counsel: try XCTUnwrap(advised.counsel(of: 11)), speaker: { asked in "As you say: \(asked)" })
+        let talk = LiveCounselSession(counsel: try XCTUnwrap(advised.counsel(of: 11)), speaker: { asked, _ in "As you say: \(asked)" })
         await held(LiveCounselView(counsel: talk, session: advised), height: 400) {
             XCTAssertTrue(PressableButtons.type("What now?", into: "Ask Corwen"), "Among \(PressableButtons.fields.keys.sorted())")
             spin(0.3)
@@ -1128,22 +1142,17 @@ final class LiveGameTests: XCTestCase {
         let (advised, _) = await playing(counselled)
         let grounded = try XCTUnwrap(advised.counsel(of: 11))
         let deed = try XCTUnwrap(grounded.deeds.first, "something can be done now")
-        final class Holder: @unchecked Sendable { var bench: LiveCounselBench? }
-        let holder = Holder()
         // A stand-in for the model that looks at the armies and puts the deed forward, as the model would through its tools.
-        let talk = LiveCounselSession(counsel: grounded, speaker: { _ in
-            guard let bench = holder.bench else { return "" }
+        let talk = LiveCounselSession(counsel: grounded, speaker: { _, bench in
             let look = LiveCounselLook(bench: bench)
             _ = try await look.call(arguments: try LiveCounselLook.Arguments(GeneratedContent(properties: ["at": "armies"])))
             let proposal = LiveCounselProposal(bench: bench)
             let put = try await proposal.call(arguments: try LiveCounselProposal.Arguments(GeneratedContent(properties: ["deed": deed.title])))
             return put.hasPrefix("Put to your lord") ? "Do it, my lord." : put
         })
-        holder.bench = talk.bench
         XCTAssertEqual(LiveCounselLook(bench: talk.bench).name, "look")
         XCTAssertEqual(LiveCounselProposal(bench: talk.bench).name, "proposeADeed")
-        talk.renew(grounded)
-        talk.ask("What should I do?")
+        talk.ask("What should I do?", in: grounded)
         for _ in 0..<100 where talk.answering {
             try await Task.sleep(nanoseconds: 20_000_000)
         }
@@ -1157,24 +1166,7 @@ final class LiveGameTests: XCTestCase {
             XCTAssertTrue(PressableButtons.press("Do it: \(deed.title)"), "Among \(PressableButtons.actions.keys.sorted())")
         }
 
-        // A stand-in that fails: said, and nothing answered for it.
-        let failing = LiveCounselSession(counsel: grounded, speaker: { _ in throw URLError(.timedOut) })
-        failing.ask("Anything?")
-        for _ in 0..<100 where failing.answering {
-            try await Task.sleep(nanoseconds: 20_000_000)
-        }
-        XCTAssertEqual(failing.lines.map(\.kind), [.lord, .trouble])
-        XCTAssertEqual(failing.lines.last?.text, "The commander gave no counsel. Ask again in a while.")
-
-        // The model itself, where it is said to be there: asked, and
-        // whatever it says or whatever fails, the question stands.
-        let real = LiveCounselSession(counsel: grounded, availability: { .available })
-        XCTAssertNil(real.unavailable)
-        real.ask("What now?")
-        for _ in 0..<150 where real.answering {
-            try await Task.sleep(nanoseconds: 20_000_000)
-        }
-        XCTAssertEqual(real.lines.first?.kind, .lord)
+        XCTAssertNil(LiveCounselSession(counsel: grounded, availability: { .available }).unavailable)
 
         // What each failure of the model is called.
         typealias Failure = LanguageModelSession.GenerationError
@@ -1190,6 +1182,73 @@ final class LiveGameTests: XCTestCase {
                        "Apple Intelligence is turned off in System Settings, so your commanders can't take counsel until it is turned on.")
         XCTAssertEqual(LiveCounselSession(counsel: grounded, availability: { .unavailable(.modelNotReady) }).unavailable,
                        "Apple's on-device model is still downloading or preparing. Your commanders can take counsel once it is ready.")
+    }
+
+    func testCounselDiscardsFailedProposalsAndRefreshesBeforeLooking() async throws {
+        let (session, line) = await playing()
+        let initial = try XCTUnwrap(session.counsel(of: 11))
+        let deed = try XCTUnwrap(initial.deeds.first)
+        let talk = LiveCounselSession(counsel: initial, speaker: { words, bench in
+            if words == "Anything?" {
+                // Tools can finish before the model fails to give an answer.
+                _ = await bench.look(at: "armies")
+                _ = await bench.propose(deed.title)
+                throw URLError(.timedOut)
+            }
+            return await bench.look(at: "alliance")
+        })
+        talk.ask("Anything?")
+        for _ in 0..<100 where talk.answering {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertEqual(talk.lines.map(\.kind), [.lord, .trouble])
+        XCTAssertEqual(talk.lines.last?.text, "The commander gave no counsel. Ask again in a while.")
+
+        // Only a question the commander accepts may change their view.
+        XCTAssertTrue(initial.look(.alliance).contains("Keepers of the Mere"))
+        line.change { $0["member"] = [] }
+        session.refresh()
+        let current = try XCTUnwrap(session.counsel(of: 11))
+        talk.ask("Who stands with us?", in: current)
+        talk.ask("Interrupt", in: initial)
+        for _ in 0..<100 where talk.answering {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertEqual(talk.lines.map(\.kind), [.lord, .trouble, .lord, .look, .commander])
+        XCTAssertEqual(talk.lines.last?.text, "Your lord is in no alliance.")
+        XCTAssertTrue(line.asked.isEmpty)
+    }
+
+    /// Only scripts/check-counsel.sh (or an explicit opt-in) asks the
+    /// Mac's own model. It must find a fact absent from the briefing.
+    func testOnDeviceCommanderCounsel() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["NULLMERE_CHECK_COUNSEL"] == "1",
+                          "Run scripts/check-counsel.sh to ask Apple's on-device model.")
+        let (session, line) = await playing()
+        let grounded = try XCTUnwrap(session.counsel(of: 11))
+        let alliance = "Keepers of the Mere"
+        let question = "Look at my alliance. What is its full name? Answer with the name alone."
+        XCTAssertFalse((grounded.instructions + grounded.briefing + question).contains(alliance))
+        XCTAssertTrue(grounded.look(.alliance).contains(alliance))
+
+        let talk = LiveCounselSession(counsel: grounded)
+        if let reason = talk.unavailable { return XCTFail(reason) }
+        talk.ask(question, in: grounded)
+        let deadline = ContinuousClock.now + .seconds(90)
+        while talk.answering {
+            guard ContinuousClock.now < deadline else { return XCTFail("No answer from the on-device model within 90 seconds.") }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        for entry in talk.lines {
+            print("Counsel \(entry.kind): \(String(reflecting: entry.text))")
+        }
+        if let trouble = talk.lines.first(where: { $0.kind == .trouble }) { return XCTFail(trouble.text) }
+        XCTAssertEqual(talk.lines.first?.kind, .lord)
+        XCTAssertTrue(talk.lines.contains { $0.kind == .look && $0.text == "Looked at the alliance" }, "The model must consult the alliance tool.")
+        let reply = try XCTUnwrap(talk.lines.first { $0.kind == .commander })
+        XCTAssertTrue(reply.text.localizedCaseInsensitiveContains(alliance), "Expected the alliance's full name in the answer.")
+        XCTAssertFalse(talk.lines.contains { $0.kind == .deed }, "The question asks for a name only.")
+        XCTAssertTrue(line.asked.isEmpty, "Counsel must never act on the realm.")
     }
 
     func testADebugRunIsShownIntoTheRebuiltRealm() async throws {

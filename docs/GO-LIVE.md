@@ -2,8 +2,8 @@
 
 Everything Nullmere Online needs is built and rehearsed in CI on every push
 that changes the code, the scripts or the news: the realm published to a
-SpacetimeDB server and played through, by hand and by its own Swift client, a release signed and notarized with
-a throwaway identity, every screen put to Xcode's accessibility audit. What
+SpacetimeDB server and played through, by hand and by its own Swift client, a release signed with a throwaway identity and the notarization
+commands rehearsed, every screen put to Xcode's accessibility audit. What
 is left needs what only the maintainer has: a SpacetimeDB sign-in, an Apple
 Developer account, a Mac with Apple Intelligence, and ears.
 
@@ -203,10 +203,16 @@ own. A keeper's Mac is the one that counts.
   and it says `Committed. Put it on record: git push`. It can be run
   alone: `scripts/measure-mac.sh`.
 
-  The rebuilt realm's commanders take counsel through Apple's on-device
-  model too (Apple Intelligence turned on and its model downloaded); that
-  counsel has no check on a real Mac yet (docs/GAPS.md). The turn-based
-  game's voices and counsel, and their checks, went with it.
+- [ ] With Apple Intelligence enabled and the model downloaded, check
+  [commander counsel](COUNSEL.md) on this Mac.
+
+  ```sh
+  scripts/check-counsel.sh
+  ```
+
+  **Worked when** the command prints “On-device counsel passed.” Review
+  the tool lookup and answer in the local `build/counsel.log`. This uses
+  a synthetic realm. No player data or game account is needed.
 
 - [ ] **Changes things.** Put them on record:
 

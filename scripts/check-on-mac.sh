@@ -2,9 +2,8 @@
 # What going live asks of a real Mac, in one command: the frame, GPU and
 # other figures CI holds the game to, measured on Apple silicon beside CI's
 # (scripts/measure-mac.sh). The figures are kept in perf/mac/ and, when
-# they pass, committed, so they are on record. (The rebuilt realm's counsel
-# through Apple's on-device model has no check on a real Mac yet:
-# docs/GAPS.md.)
+# they pass, committed, so they are on record. For a separate check of
+# commander counsel on this Mac, run scripts/check-counsel.sh.
 # Needs a Mac with Apple silicon, macOS 26 and Xcode 26.
 #
 #   scripts/check-on-mac.sh             # check, measure, commit

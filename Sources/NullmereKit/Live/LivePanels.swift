@@ -300,10 +300,8 @@ struct LiveCounselView: View {
             }
             LiveField(prompt: "Ask \(counsel.name)", text: $asked) {
                 // Asked of the realm as it stands now.
-                if let grounded = session.counsel(of: counsel.commander) {
-                    counsel.renew(grounded)
-                }
-                counsel.ask(asked)
+                guard !counsel.answering, let current = session.counsel(of: counsel.commander) else { return }
+                counsel.ask(asked, in: current)
                 asked = ""
             }
         }
