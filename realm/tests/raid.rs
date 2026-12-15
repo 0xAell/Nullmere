@@ -4,7 +4,7 @@
 
 use realm::catalog::{Building as Kind, Troops};
 use realm::hex::Hex;
-use realm::rows::{Building, City, Haul, March, Report, Site, Troop};
+use realm::rows::{Building, City, Haul, March, Pact, Report, Site, Troop};
 use realm::rules::{self, Asked, Refusal};
 use realm::store::{Mem, Seconds, Table};
 
@@ -34,13 +34,15 @@ fn spearmen(count: u64) -> Vec<Asked> {
     vec![Asked { kind: Troops::Spearmen as u8, tier: 1, count }]
 }
 
+fn nearest_site(db: &Mem, his: &City) -> Site {
+    let home = Hex::unpacked(his.hex);
+    Table::<Site>::all(db).into_iter().min_by_key(|site| (Hex::unpacked(site.hex).distance(home), site.id)).unwrap()
+}
+
 /// The site nearest a city, and Bryn's army sent to gather there and at
 /// work when it is returned.
 fn bryn_gathers(db: &mut Mem, bryn: u64, his: &City, soldiers: u64) -> (Site, March) {
-    let home = Hex::unpacked(his.hex);
-    let mut sites = Table::<Site>::all(db);
-    sites.sort_by_key(|site| (Hex::unpacked(site.hex).distance(home), site.id));
-    let site = sites[0].clone();
+    let site = nearest_site(db, his);
     let march = db.call(|db| rules::send(db, bryn, Hex::unpacked(site.hex), March::GATHER, &spearmen(soldiers))).unwrap();
     until(db, march.arrives);
     let working = Table::<March>::get(db, march.id).unwrap();
@@ -100,6 +102,47 @@ fn an_army_falls_on_gatherers_drives_them_off_and_carries_off_their_load() {
         until(&mut db, driven.arrives);
         assert!(Table::<March>::get(&db, driven.id).is_none());
     }
+}
+
+#[test]
+fn a_raid_on_a_thin_site_only_takes_what_was_gathered_before_the_fight() {
+    let (mut db, (ada, _), (bryn, his)) = realm(400, 30);
+    let mut site = nearest_site(&db, &his);
+    site.left = 300;
+    db.update(site);
+    let (site, gathering) = bryn_gathers(&mut db, bryn, &his, 30);
+    let raid = db.call(|db| rules::send(db, ada, Hex::unpacked(site.hex), March::RAID, &spearmen(400))).unwrap();
+    assert!(raid.arrives < gathering.arrives);
+    until(&mut db, raid.arrives);
+
+    // Thirty spearmen gather 1,080 goods an hour, whatever fits in their packs.
+    let gathered = (raid.arrives - gathering.departed) as u64 * 1_080 / 3_600;
+    let haul = Table::<Haul>::get(&db, raid.id).unwrap();
+    assert_eq!(haul.grain + haul.timber + haul.stone + haul.moonsalt, gathered);
+    let after = Table::<Site>::get(&db, site.id).unwrap();
+    assert_eq!((after.left, after.gatherer), (site.left - gathered, 0));
+}
+
+#[test]
+fn a_truce_on_the_road_turns_raiders_home_without_interrupting_work() {
+    let (mut db, (ada, hers), (bryn, his)) = realm(400, 30);
+    for city in [hers.id, his.id] {
+        db.insert(Building { id: 0, city, kind: Kind::Embassy as u8, level: 1 });
+    }
+    db.call(|db| rules::found_alliance(db, ada, "Keepers", "MERE")).unwrap();
+    let wardens = db.call(|db| rules::found_alliance(db, bryn, "Wardens", "WRD")).unwrap();
+    let (site, gathering) = bryn_gathers(&mut db, bryn, &his, 30);
+    let at = Hex::unpacked(site.hex);
+    let raid = db.call(|db| rules::send(db, ada, at, March::RAID, &spearmen(400))).unwrap();
+    let envoy = db.call(|db| rules::send_envoy(db, ada, wardens.id, Pact::TRUCE, 3)).unwrap();
+    db.call(|db| rules::answer_envoy(db, bryn, envoy.id, true)).unwrap();
+    assert_eq!(db.call(|db| rules::send(db, ada, at, March::RAID, &spearmen(1))), Err(Refusal::AtTruce));
+    until(&mut db, raid.arrives);
+    let back = Table::<March>::get(&db, raid.id).unwrap();
+    assert_eq!((back.state, back.soldiers), (March::RETURNING, 400));
+    assert_eq!(Table::<March>::get(&db, gathering.id), Some(gathering));
+    assert_eq!(Table::<Site>::get(&db, site.id), Some(site));
+    assert!(Table::<Report>::all(&db).iter().all(|row| !matches!(row.kind, Report::FIELD | Report::FIELD_DEFENCE)));
 }
 
 #[test]

@@ -14,13 +14,13 @@
 //! is called and again as it sets out.
 
 use super::{
-    allied, asking, barrow_at, city_at, dispatch, fought_together, gate_at, home, hunt_of, may_attack, may_raze, may_storm, member_of, realm, release, report,
+    asking, barrow_at, city_at, dispatch, fought_together, gate_at, home, hunt_of, may_attack, may_raze, may_storm, member_of, realm, release, report,
     shown_name, spend_energy, squads, stormed_gate, stormed_together, stormed_ward, travel, turn_home, ward_at, warn, way_back, Asked, Refusal, TIMER_MARCH,
     may_hallow, shrine_at, stormed_shrine,
 };
 use crate::catalog;
 use crate::hex::{self, Hex};
-use crate::rows::{Barrow, City, Db, Gate, Haul, March, Muster, Player, Rally, Report, Shrine, Ward};
+use crate::rows::{Barrow, City, Db, Gate, Haul, March, Muster, Pact, Player, Rally, Report, Shrine, Ward};
 use crate::store::Table;
 
 /// What a rally goes against: a barrow, another player's city, a gate of
@@ -335,7 +335,8 @@ pub(super) fn set_out(db: &mut impl Db, march: &March) {
 /// waits there for the others, and when the last is up the fight begins.
 /// If the barrow is gone by then, or another army is at it, they all turn
 /// for home and their energy comes back; so too, with no energy to give
-/// back, if the city has moved, is at peace, or is an ally's now.
+/// back, if the city has moved, is at peace, or is an ally's now. A truce
+/// with the present holder of a target also turns the whole rally back.
 pub(super) fn reached(db: &mut impl Db, mut march: March) {
     let Some(mut muster) = Table::<Muster>::get(db, march.id) else {
         let way = way_back(&march);
@@ -355,30 +356,33 @@ pub(super) fn reached(db: &mut impl Db, mut march: March) {
     let Some(mut rally) = Table::<Rally>::get(db, muster.rally) else { return };
     let marches = armies(db, &rally);
     let Some(first) = marches.first() else { return };
+    let target = Hex::unpacked(rally.hex);
+    let at_truce = |holder| super::pact_holds(db, rally.alliance, holder, Pact::TRUCE);
+    let truce = "A truce now holds between your alliances. Your rally has turned for home without a fight.";
     let lasts = if rally.city != 0 {
-        let stands = Table::<City>::get(db, rally.city)
-            .is_some_and(|city| city.hex == rally.hex && city.shield <= now && !allied(db, rally.caller, city.owner) && !super::at_truce(db, rally.caller, city.owner));
-        if !stands {
-            let words = "Your alliance's rally found nothing to storm when its last army came up: the city had moved, was at peace, or was an ally's. Your army is turning for home.";
-            for army in marches {
-                Table::<Muster>::delete(db, army.id);
-                told(db, army.owner, Report::ATTACK, &rally, 0, words.to_string());
-                let way = way_back(&army);
-                turn_home(db, army, way);
+        match may_attack(db, rally.caller, target) {
+            Ok(city) if city.id == rally.city => catalog::ASSAULT_SECONDS,
+            Err(Refusal::AtTruce) => return turn_back(db, marches, &rally, Report::ATTACK, truce),
+            _ => {
+                let words = "Your alliance's rally found nothing to storm when its last army came up: the city had moved, was at peace, or was an ally's. Your army is turning for home.";
+                return turn_back(db, marches, &rally, Report::ATTACK, words);
             }
-            Table::<Rally>::delete(db, rally.id);
-            return;
         }
-        catalog::ASSAULT_SECONDS
-    } else if rally.barrow == 0 && gate_at(db, Hex::unpacked(rally.hex)).is_some() {
-        let Some(mut gate) = gate_at(db, Hex::unpacked(rally.hex)).filter(|gate| gate.fighter == 0 && gate.holder != rally.alliance) else {
+    } else if let Some(mut gate) = gate_at(db, target).filter(|_| rally.barrow == 0) {
+        if at_truce(gate.holder) {
+            return turn_back(db, marches, &rally, Report::GATE, truce);
+        }
+        if gate.fighter != 0 || gate.holder == rally.alliance {
             let words = "Your alliance's rally found its gate held by your own alliance, or stormed by another, when its last army came up. Your army is turning for home.";
             return turn_back(db, marches, &rally, Report::GATE, words);
-        };
+        }
         gate.fighter = first.id;
         db.update(gate);
         catalog::ASSAULT_SECONDS
-    } else if let Some(mut shrine) = shrine_at(db, Hex::unpacked(rally.hex)).filter(|_| rally.barrow == 0) {
+    } else if let Some(mut shrine) = shrine_at(db, target).filter(|_| rally.barrow == 0) {
+        if at_truce(shrine.holder) {
+            return turn_back(db, marches, &rally, Report::SHRINE, truce);
+        }
         if !super::still_to_storm(db, &shrine, rally.alliance) {
             let words = super::found_held(&shrine);
             return turn_back(db, marches, &rally, Report::SHRINE, &words);
@@ -387,9 +391,12 @@ pub(super) fn reached(db: &mut impl Db, mut march: March) {
         db.update(shrine);
         catalog::ASSAULT_SECONDS
     } else if rally.barrow == 0 {
-        if ward_at(db, Hex::unpacked(rally.hex)).is_none_or(|ward| ward.alliance == rally.alliance) {
+        let Some(ward) = ward_at(db, target).filter(|ward| ward.alliance != rally.alliance) else {
             let words = "Your alliance's rally found its wardstone gone, or your own alliance's, when its last army came up. Your army is turning for home.";
             return turn_back(db, marches, &rally, Report::WARD, words);
+        };
+        if at_truce(ward.alliance) {
+            return turn_back(db, marches, &rally, Report::WARD, truce);
         }
         catalog::ASSAULT_SECONDS
     } else {

@@ -7,7 +7,7 @@
 use realm::catalog::{self, Building as Kind, Troops};
 use realm::hex::Hex;
 use realm::land;
-use realm::rows::{Building, City, Envoy, Gate, March, Pact, Place, Report, Stock, Troop};
+use realm::rows::{Building, City, Envoy, Gate, March, Muster, Pact, Place, Rally, Report, Shrine, Stock, Troop};
 use realm::rules::{self, Asked, Refusal};
 use realm::store::{Mem, Seconds, Table};
 
@@ -144,6 +144,53 @@ fn an_envoy_turned_away_or_left_a_day_unanswered_brings_nothing() {
     assert_eq!(db.call(|db| rules::answer_envoy(db, cole, late.id, true)), Err(Refusal::NoSuchEnvoy));
     assert!(Table::<Pact>::all(&db).is_empty());
     assert!(!rules::pact_holds(&db, mere, wardens, Pact::PASSAGE));
+}
+
+#[test]
+fn a_truce_while_marching_turns_the_whole_rally_home() {
+    for kind in [Report::GATE, Report::SHRINE, Report::WARD, Report::ATTACK] {
+        let (mut db, [ada, bryn, cole, _], cities, _, wardens) = two_alliances();
+        let opens = rules::gates_open_at(&db).max(rules::shrines_open_at(&db));
+        db.advance(opens, rules::fire);
+        let coles = Hex::unpacked(cities[2].hex);
+        let target = match kind {
+            Report::GATE => {
+                let mut gate = Table::<Gate>::get(&db, 1).unwrap();
+                gate.holder = wardens;
+                let at = Hex::unpacked(gate.hex);
+                db.update(gate);
+                at
+            }
+            Report::SHRINE => {
+                let mut shrine = Table::<Shrine>::all(&db).into_iter().find(|row| !land::lakeland(RADIUS, Hex::unpacked(row.hex))).unwrap();
+                shrine.holder = wardens;
+                let at = Hex::unpacked(shrine.hex);
+                db.update(shrine);
+                at
+            }
+            Report::WARD => {
+                let at = coles.ring(4).into_iter().find(|hex| land::ground(SEED, RADIUS, *hex).is_buildable() && Table::<Place>::get(&db, hex.packed()).is_none()).unwrap();
+                db.call(|db| rules::raise_ward(db, cole, at)).unwrap();
+                at
+            }
+            _ => coles,
+        };
+        let rally = db.call(|db| rules::call_rally(db, ada, target, &spears(100), 0)).unwrap();
+        db.call(|db| rules::join_rally(db, bryn, rally.id, &spears(100), 0)).unwrap();
+        db.advance(rally.sets_out, rules::fire);
+        let last = Table::<March>::all(&db).iter().map(|march| march.arrives).max().unwrap();
+        let envoy = db.call(|db| rules::send_envoy(db, ada, wardens, Pact::TRUCE, 2)).unwrap();
+        db.call(|db| rules::answer_envoy(db, cole, envoy.id, true)).unwrap();
+        db.advance(last, rules::fire);
+
+        assert!(Table::<Rally>::all(&db).is_empty(), "rally against {kind} stood down");
+        assert!(Table::<Muster>::all(&db).is_empty());
+        for player in [ada, bryn] {
+            let army = Table::<March>::by(&db, 0, player).pop().unwrap();
+            assert_eq!((army.state, army.soldiers), (March::RETURNING, 100));
+            assert!(Table::<Report>::by(&db, 0, player).iter().any(|report| report.kind == kind && report.words.contains("truce")));
+        }
+    }
 }
 
 #[test]

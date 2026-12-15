@@ -178,6 +178,31 @@ fn a_site_worked_out_is_gone_and_another_is_set() {
 }
 
 #[test]
+fn recalling_halfway_through_a_thin_site_leaves_half_for_the_next_army() {
+    let (mut db, ada, city) = armed(1, &[(Troops::Spearmen, 1, 500)]);
+    let mut site = nearest_site(&db, &city, Site::STONE);
+    site.left = 900;
+    db.update(site.clone());
+    let to = Hex::unpacked(site.hex);
+    let march = db.call(|db| rules::send(db, ada, to, March::GATHER, &spears(500))).unwrap();
+    wait(&mut db, march.arrives - march.departed);
+    let working = Table::<March>::get(&db, march.id).unwrap();
+    assert_eq!(working.arrives - working.departed, 180, "only 900 stone left, though the army carries 6,000");
+    wait(&mut db, 90);
+    let back = db.call(|db| rules::recall(db, ada, march.id)).unwrap();
+    assert_eq!(Table::<Haul>::get(&db, march.id).unwrap().stone, 450);
+    let after = Table::<Site>::get(&db, site.id).unwrap();
+    assert_eq!((after.left, after.gatherer), (450, 0));
+
+    // Finish the site with a second trip. The original timer must not pay twice.
+    wait(&mut db, back.arrives - back.departed);
+    let again = db.call(|db| rules::send(db, ada, to, March::GATHER, &spears(500))).unwrap();
+    wait(&mut db, again.arrives - again.departed + 90);
+    assert_eq!(Table::<Haul>::get(&db, again.id).unwrap().stone, 450);
+    assert!(Table::<Site>::get(&db, site.id).is_none());
+}
+
+#[test]
 fn an_army_that_finds_its_site_taken_comes_home_empty() {
     let (mut db, ada, city) = armed(5, &[(Troops::Spearmen, 1, 100), (Troops::Riders, 1, 50)]);
     let site = nearest_site(&db, &city, Site::GRAIN);
