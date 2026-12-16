@@ -401,6 +401,8 @@ app with a test identity and captures `build/rebuilt-*.png`. Give
 
 ```
 Package.swift
+Makefile              Shortcuts for building, running, checking and smoke-testing (make doctor, dev, check, test, smoke)
+AGENTS.md             Where a contributor's session starts; agents/ holds the roadmap it reads
 Sources/
   LauncherCore/       Platform-independent logic: settings, navigation, news, model readiness, composition
   LauncherKit/        SwiftUI interface, Metal backdrop, services (on-device model, news)
@@ -416,7 +418,10 @@ Sources/
   NullmereTrailer/    The trailer apart from the GPU: its world, its shots and what moves in them, and its score. Pure Swift
   NullmereKit/        The window's realm: its screens over the rebuilt realm (Live/), the Metal world, the audio engine
 Tests/                LauncherCoreTests, LauncherKitTests, NullmereLandTests, NullmereModelsTests, NullmereWorldTests, NullmereSoundTests, NullmereRealmTests, NullmereLiveTests, NullmereLiveStageTests, NullmereKitTests, NullmereTrailerTests, TrailerRenderTests (the trailer drawn and written to a film, run by scripts/render-trailer.sh), and NullmereTestSupport (a stand-in line and sample realm, a test world made by the land's generator, a stub HTTP server and WebSocket server)
+UITests/              The Xcode UI tests (NullmereUITests), run by scripts/ui-test.sh
 realm/                The rebuilt realm: its rules (Rust) inside one SpacetimeDB module, tested by realm/check.sh
+agents/               The contributor roadmap (roadmap.json), its board (BOARD.md) and daily.py, behind make today and make agent-check
+extensions/chrome-adblocker/ Stillwater, the Chrome ad blocker (its own README and docs/stillwater-design.md)
 news/                 news.json, the launcher's news feed
 perf/                 CI's performance baseline; scripts/measure-mac.sh adds figures from real Macs in perf/mac/
 Packaging/            The Info.plist template, the Liquid Glass icon (AppIcon.icon) and the classic 1024 px icon
@@ -426,6 +431,7 @@ Tools/icon/           Draws the icon, its Liquid Glass layers and the classic on
 Tools/scene-preview/  Browser preview of the lake shader
 Tools/world3d-preview/ Browser preview of the world's land, sky, water and staged models, lit by the shaders' shared sections
 Tools/model-preview/  Browser preview of the models, on a sheet
+Tools/blender-dry-run/ Runs an Art/blender model script against stand-ins for Blender's modules and counts its triangles, without Blender
 Tools/msl-check/      Checks Metal source with clang away from a Mac
 docs/                 Playing, the realm, developing, design, the gap list and going live; the audit of October 2026 (audit/); what carried over from Warpkeep; the README's stills (images/)
 ```
