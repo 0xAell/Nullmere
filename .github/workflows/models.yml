@@ -120,7 +120,8 @@ jobs:
 
       - name: Draw them
         run: |
-          npm install --no-save --ignore-scripts --silent playwright@1.66.0
+          npm install --no-save --ignore-scripts --silent playwright@1.66.0 playwright-semver@npm:semver@6.3.2
+          node extensions/chrome-adblocker/scripts/patch-playwright-semver.mjs
           ./node_modules/.bin/playwright install --with-deps chromium > /dev/null
           mkdir -p build/kept
           for sheet in holds works figures; do
