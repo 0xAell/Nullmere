@@ -9,6 +9,7 @@
     "node": ">=20.15"
   },
   "scripts": {
+    "postinstall": "node scripts/patch-playwright-semver.mjs",
     "refresh": "node tools/refresh-lists.js",
     "build": "node tools/build.js",
     "package": "node tools/package.js",
@@ -17,6 +18,7 @@
     "check": "npm test && npm run build && npm run test:e2e"
   },
   "devDependencies": {
+    "playwright-semver": "npm:semver@6.3.2",
     "playwright": "1.66.0"
   }
 }
