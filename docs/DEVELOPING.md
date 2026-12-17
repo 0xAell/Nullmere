@@ -9,6 +9,8 @@ Building, testing, releasing and previewing the game, and where its code lives.
 - [News](#news)
 - [Previews](#previews)
 - [The trailer](#the-trailer)
+- [Models made in Blender](#models-made-in-blender)
+- [The score's instruments](#the-scores-instruments)
 - [Live client tests](#live-client-tests) · [The realm](REALM.md)
 - [Layout](#layout)
 
