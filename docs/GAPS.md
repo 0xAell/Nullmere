@@ -453,10 +453,14 @@ CI; [PLAYING.md](history/turn-based-playing.md#what-only-nullmere-has) has the r
   troops, marching dark in the blackwood by Tirhollow",
   `ci-shots/871/game-watchman.png`). The
   model's own words for him are **Unverified** where no eligible Mac or
-  iPhone has run it; the voice check (`scripts/check-voices.sh`, part of
-  `scripts/check-on-mac.sh`) now asks them too, a foe's company made out
-  marching dark past a watchfire beside the seat, timed and held to the
-  voices' rules with the rest (`VoiceCheckTests`, passed in run 873). A commander in counsel, on the Mac or the phone, is
+  iPhone has run it. The voice check that asked them (a foe's company
+  made out marching dark past a watchfire beside the seat, timed and held
+  to the voices' rules with the rest; `VoiceCheckTests`, passed in run
+  873) was removed with the turn-based game's voices in f14d949:
+  `scripts/check-voices.sh` no longer exists and `scripts/check-on-mac.sh`
+  now measures the figures alone. For a separate check of the on-device
+  model, `scripts/check-counsel.sh` asks it one question on a stand-in
+  realm. A commander in counsel, on the Mac or the phone, is
   briefed with the House's watchfires and the latest three companies they
   made out marching dark, whose, how many and where, so their counsel
   can weigh a foe moving by night (`CommanderCounselTests`). A watchfire
