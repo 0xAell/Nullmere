@@ -1,0 +1,64 @@
+name: Bug report
+description: Report a problem in the Mac client, iPhone companion, SpacetimeDB realm, or local tooling.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug in Nullmere Online. Run `make doctor` from the repository root if the issue involves local setup or builds, and please do not paste private keys, tokens, or phone pairing codes.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of the project is affected?
+      options:
+        - Mac launcher or 3D world
+        - iPhone companion
+        - SpacetimeDB realm (rules or server)
+        - Build, scripts, or CI
+        - Documentation or other
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected to happen instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the commands, screens, or game state needed to trigger the issue.
+      placeholder: |
+        1. Run `make dev`
+        2. Open ...
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Relevant versions (macOS, Xcode, Rust, SpacetimeDB CLI, commit SHA) and whether you ran against a local realm or maincloud.
+      placeholder: |
+        - Commit:
+        - macOS / Xcode:
+        - Rust / SpacetimeDB CLI:
+        - Realm endpoint (local / maincloud):
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Relevant output from `build/spacetime.log`, `build/counsel.log`, or test runs (strip any local paths or secrets first).
+    validations:
+      required: false
