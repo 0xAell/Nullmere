@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Development board
+    url: https://github.com/0xAell/Nullmere/blob/main/agents/BOARD.md
+    about: Browse queued playable tasks, code locations, and acceptance checks before opening a feature request.
+  - name: Contributing guide
+    url: https://github.com/0xAell/Nullmere/blob/main/CONTRIBUTING.md
+    about: Local setup, pre-PR checks (make check, swift test, realm/check.sh), and pull request conventions.
+  - name: Realm setup and troubleshooting
+    url: https://github.com/0xAell/Nullmere/blob/main/docs/REALM.md#troubleshooting
+    about: Fixes for Xcode, Rust Wasm, SpacetimeDB port conflicts, and Keychain identity prompts.
