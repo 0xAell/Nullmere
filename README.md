@@ -97,14 +97,16 @@ time. `make doctor` checks the tools without starting a server.
 
 ## Contributing
 
-For the next playable change, open the [development board](agents/BOARD.md).
-The [daily checklist](AGENTS.md) works with any coding agent or a human
-contributor. Run `make today` to pick a task for your tools and see its
-acceptance tests. The [quality targets](agents/README.md) explain what
-still needs a real device, a live realm or a group of players.
+See the [contributing guide](CONTRIBUTING.md) for local setup, pre-PR checks
+and conventions, or open the [development board](agents/BOARD.md) for the
+next playable change. The [daily checklist](AGENTS.md) works with any coding
+agent or a human contributor. Run `make today` to pick a task for your
+tools and see its acceptance tests. The [quality targets](agents/README.md)
+explain what still needs a real device, a live realm or a group of players.
 
-`make check` runs the Rust rules and script tests without a server or
-Xcode. `swift test` covers the Swift packages. For a full playthrough
+`make check` validates the development board, shell scripts and locked
+native Rust tests without a server or Xcode. `swift test` covers the Swift
+packages. For a full playthrough
 against a disposable database, run `realm/check.sh` after
 [setting up the realm](docs/REALM.md). The
 [1,000-player simulation](realm/tests/scale.rs) and the

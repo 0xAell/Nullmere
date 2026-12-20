@@ -100,7 +100,7 @@ scripts/set-release-secrets.sh DeveloperID.p12 AuthKey_XXXXXXXXXX.p8 <issuer id>
 ## Tests and checks
 
 ```sh
-make check                 # script tests and locked native Rust tests, no server required
+make check                 # board validation, script tests and locked native Rust tests, no server required
 realm/check.sh             # Rust, WebAssembly and HTTP playthrough on a disposable world
 scripts/check-counsel.sh   # opt in to an on-device Apple Intelligence check, see COUNSEL.md
 swift test                 # unit tests; on a Mac with Metal, the shader is also compiled on the GPU
@@ -404,6 +404,7 @@ app with a test identity and captures `build/rebuilt-*.png`. Give
 ```
 Package.swift
 Makefile              Shortcuts for building, running, checking and smoke-testing (make doctor, dev, check, test, smoke)
+CONTRIBUTING.md       Local setup, pre-PR checks and pull request conventions for human contributors
 AGENTS.md             Where a contributor's session starts; agents/ holds the roadmap it reads
 Sources/
   LauncherCore/       Platform-independent logic: settings, navigation, news, model readiness, composition
