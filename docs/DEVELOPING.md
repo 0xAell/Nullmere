@@ -149,8 +149,11 @@ builds also take:
 | `NULLMERE_REBUILT_SHOW` | Once in: `city` or `troops` (the city chosen, its buildings or troops open), `reports`, `rankings`, or `barrow` or `site` (the nearest chosen) |
 | `NULLMERE_IDENTITY_FILE` | Keep the player's identity in this file instead of the keychain |
 | `NULLMERE_TEXT` | `larger`: show the larger type without remembering it |
+| `NULLMERE_HOUR` | Fix the world's time of day to an hour from `0` to `24` instead of following the clock |
+| `NULLMERE_DEBUG_PASSES` | Comma-separated render passes (`land`, `furniture`, `models`, `sky`, `water`, `motes`, `shadows`) or shader stages (`haze`, `fog`, `light`, `grain`, `wash`) to omit |
+| `NULLMERE_LINK_CODE` | One-time device pairing code applied automatically by the iPhone companion on launch (`SIMCTL_CHILD_NULLMERE_LINK_CODE` in the Simulator) |
 
-Release builds ignore them all and always require the model.
+Release builds ignore them all and always require the model. For smoke tests, release builds do honour `NULLMERE_SAY_READY=1` to mirror readiness lines to standard error (debug builds always do).
 
 ## News
 
