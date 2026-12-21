@@ -93,10 +93,16 @@ Run these from the root. The latter two commands use separate, disposable
 database names. They leave the worlds available for inspection.
 
 ```sh
-make check         # scripts and native Rust rules
+make check         # board validation, script tests and locked native Rust tests
 realm/check.sh     # 1,000 simulated players, Wasm build, HTTP playthrough
-realm/load.sh      # 100 HTTP clients on the server, 30 seconds by default
+realm/load.sh      # 100 HTTP clients on a running server, 30 seconds by default
 ```
+
+Run `realm/check.sh` before `realm/load.sh`: the load script expects a
+running SpacetimeDB server and the compiled Wasm module at
+`realm/target/wasm32-unknown-unknown/release/realm.wasm`. Override the
+default load size with `LOAD_PLAYERS` (`100`), `LOAD_SECONDS` (`30`) and
+`LOAD_WORKERS` (`16`).
 
 The [simulation](../realm/tests/scale.rs) measures game logic in memory.
 The [HTTP test](../realm/load.py) measures latency and throughput against
