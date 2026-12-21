@@ -54,7 +54,10 @@ extension LiveSession {
             case .land: return nil
             }
             let card = card(for: chosen)
-            let label = card.lines.first.map { "\(card.title). \($0)" } ?? card.title
+            var label = card.lines.first.map { "\(card.title). \($0)" } ?? card.title
+            if case .army(let march, let own) = chosen {
+                label += ". " + spokenMarch(march, own: own, at: seconds)
+            }
             return LiveMapItem(hex: hex, kind: kind, label: label)
         }
         func rank(_ kind: LiveMapItem.Kind) -> Int { kind == .home ? 0 : (kind == .ownArmy ? 1 : 2) }
@@ -120,8 +123,11 @@ extension LiveSession {
     /// soldiers it has; any other under its owner's name as others read
     /// it, marked a foe where it marches on the player's city.
     public func armyLabels(in size: CGSize) -> [LiveArmyLabel] {
+        armyLabels(in: size, at: now)
+    }
+
+    func armyLabels(in size: CGSize, at seconds: Double) -> [LiveArmyLabel] {
         guard let window else { return [] }
-        let seconds = now
         let relief = land()?.relief
         return world.marches.values.sorted { $0.id < $1.id }.compactMap { march in
             let at = march.position(at: seconds)
@@ -142,7 +148,8 @@ extension LiveSession {
             } else {
                 words = world.shownName(of: march.owner) ?? "An army"
             }
-            let foe = !own && [LiveMarch.attack, LiveMarch.scout, LiveMarch.rally].contains(march.kind) && march.to == world.city?.hex
+            let foe = !own && march.state != LiveMarch.returning && march.to == world.city?.hex
+                && [LiveMarch.attack, LiveMarch.scout, LiveMarch.rally].contains(march.kind)
             return LiveArmyLabel(id: march.id, words: words, point: point, own: own, ally: world.isAlly(march.owner), foe: foe)
         }
     }

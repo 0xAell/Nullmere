@@ -72,6 +72,13 @@ Click a building, army or place for its actions. Hover over a symbol to
 read its name or why an order is unavailable. Click the small map to
 look elsewhere, or your city's name at the top to come home.
 
+On Mac, an army’s arrow follows its next leg as you turn the map.
+**!** marks a threat to your city. **You** includes your travel countdown.
+**+3** means three more marches share that caption’s area. Zoom in to
+separate nearby routes. Click the ground under the army to inspect it.
+VoiceOver uses compass directions, which stay fixed as you turn.
+During reconnection, **Last seen** replaces the direction and timer.
+
 | Control | Action |
 | --- | --- |
 | Drag or scroll with two fingers | Pan the map |

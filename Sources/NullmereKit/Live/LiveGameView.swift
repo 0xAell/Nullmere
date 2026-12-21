@@ -449,8 +449,6 @@ struct LiveHUD: View {
                     }
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
-                    // Over each army in view, whose it is; over the player's own, who
-                    // leads it and how many; edged red where it marches on their city.
                     // Over each place the alliance marked, a flag and what it says.
                     ForEach(session.markLabels(in: proxy.size).filter { !LiveRing.covers($0.point, ringAt: ring) }) { label in
                         HStack(spacing: 4) {
@@ -469,16 +467,34 @@ struct LiveHUD: View {
                     }
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
-                    ForEach(session.armyLabels(in: proxy.size).filter { !LiveRing.covers($0.point, ringAt: ring) }) { label in
-                        Text(verbatim: label.words)
-                            .font(.nm(LiveType.small, weight: label.own ? .semibold : .regular))
-                            .foregroundStyle(label.own || label.ally ? LiveEmphasis.primary : LiveEmphasis.secondary)
+                    let pins = session.armyPins(in: proxy.size).filter { pin in
+                        let reach = max(0, pin.box.width / 2 - 56)
+                        return ![-reach, 0, reach].contains { shift in
+                            LiveRing.covers(CGPoint(x: pin.point.x + shift, y: pin.point.y), ringAt: ring)
+                        }
+                    }
+                    Path { path in
+                        for pin in pins where pin.point != pin.label.point {
+                            path.move(to: pin.point)
+                            path.addLine(to: CGPoint(x: pin.label.point.x, y: pin.label.point.y + LiveSession.armyLift))
+                        }
+                    }
+                    .stroke(Palette.glowWords.opacity(0.44), lineWidth: 1)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    ForEach(pins) { pin in
+                        let tint = pin.label.foe ? Palette.bad : pin.label.ally ? Palette.good : Palette.glowWords
+                        Text(verbatim: pin.caption)
+                            .font(.nm(LiveType.small, weight: pin.label.own ? .semibold : .regular))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .foregroundStyle(pin.label.foe || pin.label.ally ? tint : LiveEmphasis.primary)
                             .padding(.horizontal, 5)
-                            .padding(.vertical, 1)
-                            .background(Palette.panel.opacity(0.6), in: Capsule())
-                            .overlay(Capsule().strokeBorder(label.foe ? Palette.bad.opacity(0.8) : label.ally ? Palette.good.opacity(0.6) : .clear, lineWidth: 1))
-                            .fixedSize()
-                            .position(label.point)
+                            .frame(width: pin.box.width, height: pin.box.height)
+                            .background(Palette.panel.opacity(0.86), in: Capsule())
+                            .overlay(Capsule().strokeBorder(tint.opacity(pin.label.foe ? 0.86 : 0.46), lineWidth: 1))
+                            .position(pin.point)
                     }
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
