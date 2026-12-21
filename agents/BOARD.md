@@ -4,7 +4,7 @@
 
 Generated from the roadmap and handoffs. See [how to update this page](README.md#handoff).
 
-22 ready · 0 progress · 7 waiting · 0 blocked · 0 done
+21 ready · 1 progress · 7 waiting · 0 blocked · 0 done
 
 Ready means prerequisites are met. Each card lists the tools and people it still needs.
 
@@ -22,7 +22,7 @@ Ready means prerequisites are met. Each card lists the tools and people it still
 | P1 | [FIELD-03](#field-03) Carry the same choices through every army order | waiting | swift, mac, realm |
 | P1 | [HOME-01](#home-01) Show what changed while the player was away | ready | rust, swift |
 | P1 | [HOME-02](#home-02) Let returning players act from the map | waiting | mac, swift, realm |
-| P1 | [PASS-01](#pass-01) Make a contested pass readable at three zoom levels | ready | swift, mac |
+| P1 | [PASS-01](#pass-01) Make a contested pass readable at three zoom levels | progress | swift, mac |
 | P1 | [ALLIES-01](#allies-01) Turn a map mark into a shared plan | ready | rust, swift, realm |
 | P1 | [TRADE-01](#trade-01) Let allies send the resources a project actually needs | ready | rust, swift, realm |
 | P1 | [MERE-01](#mere-01) Give scouts an original mystery on the black lake | ready | rust, swift |
@@ -268,6 +268,8 @@ Stage two alliances, a neutral gate and crossing armies in daylight and moonligh
 **Evidence** · test, capture, measurement
 
 [LiveWindow.swift](../Sources/NullmereLiveStage/LiveWindow.swift) · [LiveMapItems.swift](../Sources/NullmereLiveStage/LiveMapItems.swift) · [WorldRenderer.swift](../Sources/NullmereKit/World/WorldRenderer.swift) · [WorldPerformanceTests.swift](../Tests/NullmereKitTests/WorldPerformanceTests.swift) · [baseline.json](../perf/baseline.json)
+
+[Latest handoff](results/PASS-01.json) · progress
 
 ## ALLIES-01
 

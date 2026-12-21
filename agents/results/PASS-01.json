@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "PASS-01",
+  "state": "progress",
+  "revision": "73e83a0982a2e2df929339e5612167b4bc3a4300",
+  "summary": "The Mac now groups march captions above the terrain, shows camera-relative direction, distinguishes incoming and allied armies and keeps the gate clear on a synthetic crossing. The Swift map logic and offline diagram ran locally. Full SwiftUI tests need Xcode.",
+  "next": "Repeat the crossing in the Metal client at day and night with reduced motion. Capture the actual captions and measure frame times against the GPU baseline. Check which unit players pick in a mixed stack.",
+  "evidence": {
+    "test": {
+      "ref": "agents/jillclimb/march.mjs",
+      "result": "48 views across eight headings, three scales and two densities. All 96 picks and both Jillclimb replay passes agreed. No caption intersections or covered target centers."
+    },
+    "measurement": {
+      "ref": "agents/jillclimb/MarchStudy.swift",
+      "result": "Swift debug on Apple silicon, 288 pairs per density. Dense CPU stage raw p50/p95 185/200 microseconds, grouped 257/286. Quiet 12/13 and 34/40. Excludes GPU and UI drawing."
+    }
+  }
+}
