@@ -1,0 +1,30 @@
+{
+  "metrics": {
+    "calibration.cpu": 519.27,
+    "lake.gpu.p50": 9.089,
+    "lake.gpu.p95": 9.357,
+    "live.stage.cpu.p50": 5.535,
+    "live.stage.cpu.p95": 8.604,
+    "near.gpu.scale60.p50": 8.263,
+    "near.gpu.scale60.plain.p50": 8.45,
+    "pan.frame.p50": 8.837,
+    "pan.frame.p95": 10.749,
+    "pan.gpu.p50": 8.267,
+    "pan.gpu.p95": 10.225,
+    "wide.gpu.scale28.p50": 12.572,
+    "wide.gpu.scale28.whole.p50": 22.887,
+    "wider.gpu.scale28.bare.p50": 8.132,
+    "wider.gpu.scale28.day.bare.p50": 9.885,
+    "wider.gpu.scale28.day.p50": 14.391,
+    "wider.gpu.scale28.day.plain.p50": 13.402,
+    "wider.gpu.scale28.p50": 12.923,
+    "world.gpu.scale12.p50": 6.65,
+    "world.gpu.scale12.p95": 7.472,
+    "world.gpu.scale28.day.p50": 10.184,
+    "world.gpu.scale28.p50": 8.382,
+    "world.gpu.scale28.p95": 8.62,
+    "world.gpu.scale60.p50": 4.648,
+    "world.gpu.scale60.p95": 5.169
+  },
+  "runner": "GitHub Actions macos-26 arm64 (Apple Paravirtual device), debug build"
+}

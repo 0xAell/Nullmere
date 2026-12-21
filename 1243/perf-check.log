@@ -1,0 +1,26 @@
+PERF-CHECK this runner runs the plain work at 519.3 ms against 353.0: CPU figures allowed x1.47
+PERF-CHECK calibration.cpu 519.27 ms (baseline 353.00) CALIBRATION
+PERF-CHECK lake.gpu.p50 9.09 ms (baseline 8.30, allowed 16.70) OK
+PERF-CHECK lake.gpu.p95 9.36 ms (baseline 8.30, allowed 16.70) OK
+PERF-CHECK live.stage.cpu.p50 5.54 ms (baseline 4.50, allowed 9.93) OK
+PERF-CHECK live.stage.cpu.p95 8.60 ms (baseline 6.00, allowed 15.45) OK
+PERF-CHECK near.gpu.scale60.p50 8.26 ms (baseline 8.28, allowed 16.70) OK
+PERF-CHECK near.gpu.scale60.plain.p50 8.45 ms (baseline 8.66, allowed 16.70) OK
+PERF-CHECK pan.frame.p50 8.84 ms (baseline 8.96, allowed 16.70) OK
+PERF-CHECK pan.frame.p95 10.75 ms (baseline 9.39, allowed 16.70) OK
+PERF-CHECK pan.gpu.p50 8.27 ms (baseline 8.56, allowed 16.70) OK
+PERF-CHECK pan.gpu.p95 10.22 ms (baseline 8.87, allowed 16.70) OK
+PERF-CHECK wide.gpu.scale28.p50 12.57 ms (baseline 12.44, allowed 16.70) OK
+PERF-CHECK wide.gpu.scale28.whole.p50 22.89 ms (baseline 23.23, allowed 51.26) OK
+PERF-CHECK wider.gpu.scale28.bare.p50 8.13 ms RECORDED (no baseline yet)
+PERF-CHECK wider.gpu.scale28.day.bare.p50 9.88 ms RECORDED (no baseline yet)
+PERF-CHECK wider.gpu.scale28.day.p50 14.39 ms (baseline 16.09, allowed 16.70) OK
+PERF-CHECK wider.gpu.scale28.day.plain.p50 13.40 ms RECORDED (no baseline yet)
+PERF-CHECK wider.gpu.scale28.p50 12.92 ms (baseline 14.37, allowed 16.70) OK
+PERF-CHECK world.gpu.scale12.p50 6.65 ms (baseline 6.19, allowed 13.66) OK
+PERF-CHECK world.gpu.scale12.p95 7.47 ms (baseline 6.62, allowed 14.61) OK
+PERF-CHECK world.gpu.scale28.day.p50 10.18 ms (baseline 10.47, allowed 16.70) OK
+PERF-CHECK world.gpu.scale28.p50 8.38 ms (baseline 8.61, allowed 16.70) OK
+PERF-CHECK world.gpu.scale28.p95 8.62 ms (baseline 8.95, allowed 16.70) OK
+PERF-CHECK world.gpu.scale60.p50 4.65 ms (baseline 5.70, allowed 12.58) OK
+PERF-CHECK world.gpu.scale60.p95 5.17 ms (baseline 7.37, allowed 16.26) OK
