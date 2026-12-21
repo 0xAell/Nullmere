@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 status=0
-for script in scripts/*.sh realm/*.sh; do
+for script in scripts/*.sh realm/*.sh docs/*.sh Tools/*/*.sh; do
     /bin/bash -n "$script" || status=1
     if LC_ALL=C grep -nE '\$[A-Za-z_][A-Za-z0-9_]*[^ -~]' "$script"; then
         echo "error: $script: brace the variable before a non-ASCII character" >&2
