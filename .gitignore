@@ -2,8 +2,12 @@
 /.build/
 /build/
 /.swiftpm/
-*.xcodeproj/xcuserdata/
 DerivedData/
+
+# Xcode's per-user state: open tabs, breakpoints and personal schemes. No
+# leading path, so it also covers UITests/NullmereUITests.xcodeproj and the
+# workspace inside it. Shared schemes live in xcshareddata and stay tracked.
+xcuserdata/
 
 # Python bytecode, as the Blender scripts leave it.
 __pycache__/
