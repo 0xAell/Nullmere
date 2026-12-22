@@ -24,6 +24,7 @@ checks on Linux without Xcode or a local server.
 ```sh
 make doctor   # check installed tools without starting a server
 make dev      # publish or resume a local realm and launch the Mac client
+make help     # list every make target with a short description
 ```
 
 See [docs/DEVELOPING.md](docs/DEVELOPING.md) for Xcode scheme settings,
