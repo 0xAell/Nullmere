@@ -28,7 +28,16 @@ fail() {
 
 [ -f "$dmg" ] || fail "no disk image at $dmg"
 [ "$(basename "$dmg")" = "Nullmere-Online-${version}.dmg" ] || fail "the image is named $(basename "$dmg"), not Nullmere-Online-${version}.dmg"
-hdiutil verify -quiet "$dmg" || fail "the disk image's checksum doesn't hold"
+# hdiutil can fail for reasons other than a bad image, so it is asked three
+# times and what it says is kept; a damaged image fails every time.
+attempt=1
+until said="$(hdiutil verify "$dmg" 2>&1)"; do
+    echo "hdiutil verify, attempt $attempt of 3, failed:" >&2
+    echo "$said" >&2
+    [ "$attempt" -lt 3 ] || fail "the disk image could not be verified"
+    attempt=$((attempt + 1))
+    sleep 5
+done
 
 mount="$(mktemp -d)"
 detach() {

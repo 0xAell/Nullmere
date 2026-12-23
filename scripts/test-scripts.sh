@@ -2,8 +2,9 @@
 # What the scripts do, not only that they parse: the smoke tests' helper
 # puts this Mac's hosted realm and keeper's name back however a test ends;
 # check-on-mac.sh measures, says whether the figures passed, commits nothing
-# when they didn't, and refuses a Mac that can't run it. Each runs against
-# stand-ins, touching nothing real.
+# when they didn't, and refuses a Mac that can't run it; verify-release.sh
+# asks again when a disk image can't be verified, but not for ever. Each runs
+# against stand-ins, touching nothing real.
 #
 #   scripts/test-scripts.sh      (run by scripts/check-scripts.sh)
 set -euo pipefail
@@ -81,6 +82,31 @@ check "and says so" "$(grep -cE '^  The figures \(Apple silicon\) *passed$' "$WO
 mac_run env MAC_ARCH=x86_64 "$MAC/scripts/check-on-mac.sh" --no-commit
 check "check-on-mac.sh refuses a Mac without Apple silicon" "$(cat "$WORK/mac.status")" "1"
 check "before measuring" "$(measured)" "not measured"
+
+# verify-release.sh: a disk image hdiutil fails on once is asked of again,
+# one it always fails on is refused, with hdiutil's own words. The stand-in
+# mounts nothing, so an image that verifies is next refused for its app.
+mkdir -p "$WORK/dmgbin"
+cat > "$WORK/dmgbin/hdiutil" <<EOF
+#!/usr/bin/env bash
+[ "\$1" = verify ] || exit 0
+echo asked >> "$WORK/dmg.asked"
+[ "\$(grep -c asked "$WORK/dmg.asked")" -gt "\$VERIFY_FAILURES" ] || { echo "hdiutil: stand-in failure" >&2; exit 1; }
+EOF
+printf '#!/usr/bin/env bash\n' > "$WORK/dmgbin/sleep"
+chmod +x "$WORK"/dmgbin/*
+touch "$WORK/Nullmere-Online-1.0.0.dmg"
+verify_image() {
+    rm -f "$WORK/dmg.asked"
+    VERIFY_FAILURES="$1" PATH="$WORK/dmgbin:$PATH" scripts/verify-release.sh "$WORK/Nullmere-Online-1.0.0.dmg" 1.0.0 > "$WORK/dmg.out" 2>&1 || true
+}
+verify_image 1
+check "verify-release.sh asks again after one failure" "$(grep -c asked "$WORK/dmg.asked")" "2"
+check "and goes on to the app inside" "$(tail -1 "$WORK/dmg.out")" "error: the image holds no Nullmere Online.app"
+verify_image 9
+check "an image that never verifies is asked of three times" "$(grep -c asked "$WORK/dmg.asked")" "3"
+check "and refused" "$(tail -1 "$WORK/dmg.out")" "error: the disk image could not be verified"
+check "with what hdiutil said" "$(grep -c "stand-in failure" "$WORK/dmg.out")" "3"
 
 # push-ci-shots.sh: two jobs of one run keep their screenshots in its
 # folder, another run's at the same moment, against a bare repository
