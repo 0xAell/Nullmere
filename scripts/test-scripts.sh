@@ -3,8 +3,9 @@
 # puts this Mac's hosted realm and keeper's name back however a test ends;
 # check-on-mac.sh measures, says whether the figures passed, commits nothing
 # when they didn't, and refuses a Mac that can't run it; verify-release.sh
-# asks again when a disk image can't be verified, but not for ever. Each runs
-# against stand-ins, touching nothing real.
+# asks again when a disk image can't be verified, but not for ever; doctor.sh
+# spots a SpacetimeDB CLI too old to publish safely. Each runs against
+# stand-ins, touching nothing real.
 #
 #   scripts/test-scripts.sh      (run by scripts/check-scripts.sh)
 set -euo pipefail
@@ -107,6 +108,26 @@ verify_image 9
 check "an image that never verifies is asked of three times" "$(grep -c asked "$WORK/dmg.asked")" "3"
 check "and refused" "$(tail -1 "$WORK/dmg.out")" "error: the disk image could not be verified"
 check "with what hdiutil said" "$(grep -c "stand-in failure" "$WORK/dmg.out")" "3"
+
+# doctor.sh: a SpacetimeDB CLI must offer --delete-data=never, which the local
+# realm publishes with. The other tools may or may not be here, so only this
+# line of the report is read.
+mkdir -p "$WORK/doctorbin"
+cat > "$WORK/doctorbin/spacetime" <<'EOF'
+#!/usr/bin/env bash
+[ "$*" = "publish --help" ] || exit 1
+echo "  -c, --delete-data[=<clear-database>]"
+echo "          Destroy the data already in the database"
+echo "          [possible values: $DELETE_DATA_VALUES]"
+EOF
+printf '#!/usr/bin/env bash\necho Linux\n' > "$WORK/doctorbin/uname"
+chmod +x "$WORK"/doctorbin/*
+doctor_says() {
+    { DELETE_DATA_VALUES="$1" PATH="$WORK/doctorbin:$PATH" scripts/doctor.sh 2>/dev/null || true; } \
+        | awk '/SpacetimeDB CLI keeps saved worlds/ { print $1 }'
+}
+check "doctor.sh accepts a CLI that can keep saved worlds" "$(doctor_says "always, on-conflict, never")" "ok"
+check "and asks for a newer one otherwise" "$(doctor_says "always, on-conflict")" "fix"
 
 # push-ci-shots.sh: two jobs of one run keep their screenshots in its
 # folder, another run's at the same moment, against a bare repository

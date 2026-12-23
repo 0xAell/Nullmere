@@ -14,7 +14,9 @@ new rules or run a multiplayer playthrough.
 Install [Rust using rustup](https://rustup.rs/) and the
 [SpacetimeDB CLI](https://spacetimedb.com/install) with its standalone
 server. The locked Rust crate and the local integration test use
-SpacetimeDB 2.15.0. Use a CLI supporting `--delete-data=never`.
+SpacetimeDB 2.15.0. Use a CLI supporting `--delete-data=never`;
+`make doctor` checks for it, and `spacetime version upgrade` updates an
+older one.
 Use a current stable Rust toolchain, curl and Python 3. The native
 launcher also needs [a Mac with full Xcode](../README.md#build-and-run).
 
