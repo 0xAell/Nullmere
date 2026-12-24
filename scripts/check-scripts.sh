@@ -3,6 +3,7 @@
 # has a newer one): each parses, and
 # no variable runs into a non-ASCII character: bash 3.2 reads an ellipsis
 # straight after a variable as part of its name. Brace the name instead.
+# The Python files are parsed too, without running them.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 status=0
@@ -13,6 +14,20 @@ for script in scripts/*.sh realm/*.sh docs/*.sh Tools/*/*.sh; do
         status=1
     fi
 done
+# Every tracked Python file parses, the Blender scripts among them, which
+# nothing else here opens. compile() neither runs a file nor writes bytecode.
+git ls-files -z '*.py' | python3 -c '
+import sys
+failed = False
+for path in filter(None, sys.stdin.read().split("\0")):
+    try:
+        with open(path, "rb") as source:
+            compile(source.read(), path, "exec")
+    except (OSError, SyntaxError, ValueError) as error:
+        print(f"error: {path}: {error}", file=sys.stderr)
+        failed = True
+sys.exit(failed)
+' || status=1
 # What the scripts do, against stand-ins.
 scripts/test-scripts.sh || status=1
 scripts/test-local-realm.sh || status=1
