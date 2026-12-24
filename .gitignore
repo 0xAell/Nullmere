@@ -14,3 +14,7 @@ __pycache__/
 
 # The Blender module, installed as docs/DEVELOPING.md says.
 /.blender/
+
+# Local replay captures
+/march-frames.json
+/march-study.html

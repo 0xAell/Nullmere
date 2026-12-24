@@ -101,6 +101,8 @@ preferred approach. Keep one integrator responsible for the final diff.
 
 ## Checks
 
+[Jillclimb replay · Moonspire contribution policies](jillclimb/README.md)
+
 Use the narrowest failing test first, then cover the affected boundaries.
 Record command, revision, fixture or seed, pace, platform, totals and skips.
 Use [the development guide](../docs/DEVELOPING.md) for full setup.

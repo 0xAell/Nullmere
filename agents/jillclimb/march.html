@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nullmere • Crossing at the gate</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d161c;color:#edf7ff;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1200px;margin:auto;padding:clamp(16px,4vw,46px)}h1{font:normal clamp(32px,5vw,58px)/1.06 Georgia,serif;margin:8px 0 10px}
+small{font:600 12px monospace;color:#f4ce91;letter-spacing:2px}p{color:#b8ccd1;margin:10px 0 18px;max-width:80ch}
+nav,footer,label{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{gap:20px 30px;margin-top:24px}
+select,button{color:inherit;background:#192c34;font:inherit;border:1px solid #3d535e;padding:7px 10px;border-radius:6px}input{accent-color:#ffc880}
+figure{margin:18px 0 12px;border:1px solid #40535d;overflow:auto;background:#162c33;border-radius:14px}
+svg{display:block;width:100%;min-width:810px;height:auto;color:#ffe3b3}figure.light{background:#a9c4b0}figure.light svg{color:#222e31}
+svg text{font-family:system-ui, sans-serif}footer{justify-content:space-between;font:13px/1.6 monospace;color:#a6becb}
+#tally{color:#f8d293}#compass{width:46px}button:hover,select:hover{border-color:#96c4d4}
+</style>
+<main>
+<small>NULLMERE ONLINE  /  FIELD STUDY 01</small>
+<h1>Crossing at the gate</h1>
+<p>Two alliances cross the ridge. Turn the map and follow Ada’s next step. Switch off grouping to see how many labels share the same patch of ground.</p>
+<nav>
+<label>View <select id="scale"><option value="22">Continent</option><option value="64" selected>Field</option><option value="140">Near</option></select></label>
+<label>Camera <input type="range" id="turn" min="0" max="315" step="45" value="0"><output id="compass"></output></label>
+<label><input type="checkbox" id="rush" checked> Dense</label>
+<label><input type="checkbox" id="group" checked> Group labels</label>
+<button id="light" aria-pressed="false">Light ground</button>
+</nav>
+<figure aria-label="Scrollable diagram from projected Swift coordinates" tabindex="0">
+<svg viewBox="350 150 750 500" role="img" aria-labelledby="legend">
+<title id="legend">March route, neutral gate and army captions</title>
+<defs>
+<pattern id="grid" width="38" height="66" patternUnits="userSpaceOnUse"><path d="M0 11L19 0L38 11V33L19 44L0 33ZM0 55L19 44L38 55M19 0V-22M0 55V66M38 55V66" fill="none" stroke="currentColor" stroke-width=".5" opacity=".13"/></pattern>
+</defs>
+<rect width="1280" height="800" fill="url(#grid)"/>
+<g id="map"></g>
+</svg>
+</figure>
+<footer><span id="tally" aria-live="polite"></span><span>◇ Neutral gate　 ◆ Keep　 ● Army</span></footer>
+<p>Offline diagram of the map layer at realm second 2,012. Labels and picks come from the Swift stage. The grid and light switch are visual aids. Actual terrain, shadows and type rendering require the Mac client.</p>
+</main>
+<script>
+const frames = /*FRAMES*/[]
+const el = id => document.getElementById(id)
+function draw() {
+  const turn = Number(el('turn').value)
+  const f = frames.find(f => f.crowded===el('rush').checked && f.scale===Number(el('scale').value) && f.heading===turn)
+  if (!f) {el('tally').textContent='Build with node agents/jillclimb/march.mjs --preview';return}
+  const map = el('map')
+  const grouped = el('group').checked
+  const unit = a=>a/100
+  map.replaceChildren()
+  function add(tag, attrs, text) {
+    const n=document.createElementNS('http://www.w3.org/2000/svg',tag)
+    for (const k in attrs) n.setAttribute(k,attrs[k])
+    n.textContent=text||''
+    map.append(n)
+  }
+  el('compass').textContent=turn+'°'
+  const root=map.ownerSVGElement
+  const rects=grouped?f.rects:f.raw.map(([,x,y])=>[x-5400,y-870,10800,1740])
+  const points=[...f.cities,...f.road,...f.raw.map(r=>r.slice(1)),...rects.flatMap(([x,y,w,h])=>[[x,y],[x+w,y+h]])]
+  const bounds=[0,1].map(i=>[Math.min(...points.map(q=>unit(q[i]))),Math.max(...points.map(q=>unit(q[i])))])
+  const [[left,right],[top,bottom]]=bounds
+  const width=Math.min(1280,Math.max(520,right-left+95,(bottom-top+120)*1.8))
+  const height=width/1.8
+  root.setAttribute('viewBox',[Math.max(0,Math.min(1280-width,(left+right-width)/2)),Math.max(0,Math.min(800-height,(top+bottom-height)/2)),width,height].join(' '))
+  add('polyline',{points:f.road.map(pair=>pair.map(unit).join(',')).join(' '),fill:'none',stroke:'currentColor','stroke-dasharray':'4 3','stroke-width':'2'})
+  for (const [i,p] of [...f.cities,f.gate].entries()) {
+    const [x,y]=p.map(unit)
+    add('rect',{x:x-5,y:y-5,width:10,height:10,transform:'rotate(45 '+x+' '+y+')',stroke:'currentColor',fill:i===2?'none':'currentColor','stroke-width':'2'})
+  }
+  for (const [id,x,y] of f.raw) add('circle',{cx:unit(x),cy:unit(y)+24,r:4,stroke:'#0d161c',fill:id>=20?'#f4a29e':id===3?'#ffe2a0':'#bedde8'})
+  for (const [i,r] of rects.entries()) {
+    const [x,y,w,h]=r.map(unit)
+    const [,a,b]=grouped?f.raw.find(t=>t[0]===f.ids[i]):f.raw[i]
+    add('line',{x1:x+w/2,y1:y+h/2,x2:unit(a),y2:unit(b)+24,stroke:'currentColor',opacity:0.56})
+  }
+  for (const [i,r] of rects.entries()) {
+    const [x,y,w,h]=r.map(unit)
+    const id=grouped?f.ids[i]:f.raw[i][0]
+    const caption=grouped?f.stamps[i]:id===3?'Your army · 40':'[WRD] Bryn'
+    const ink=id>=20?'#ffb5ae':id===3?'#ffe0a2':'#d9edf4'
+    add('rect',{x,y,width:w,height:h,rx:h/2,stroke:ink,fill:'#0c141d'})
+    add('text',{x:x+w/2,y:y+h/2+3.4,'text-anchor':'middle',fill:ink,'font-size':10.5,'font-weight':500},caption)
+  }
+  el('tally').textContent=f.raw.length+' armies  /  '+rects.length+' captions  /  '+f.picked+' correct picks'
+}
+document.querySelector('nav').oninput=draw
+el('light').onclick=()=>{
+  const on=document.querySelector('figure').classList.toggle('light')
+  el('light').setAttribute('aria-pressed',String(on))
+  el('light').textContent=on?'Dark ground':'Light ground'
+}
+draw()
+</script>
+</html>
