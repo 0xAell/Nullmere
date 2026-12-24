@@ -1,6 +1,6 @@
 """The Infirmary, where the House's fallen companies are carried and healed,
 its five levels the tiers of one file, each within a work's slot and facing
-+z (Sources/NullmereModels/Infirmary.swift is the design it was ported from):
++z (drawn by Works in Sources/NullmereModels/Works.swift):
 1. a long tent of canvas on its poles and guy ropes, cots within seen
    through its open end, the healers' flag on its front pole, their fire in
    the open under a kettle hung from its tripod;

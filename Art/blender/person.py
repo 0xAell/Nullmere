@@ -5,7 +5,7 @@ and the clips the world plays, built from the way a kind carries its arms.
 
 Made 1.8 tall, facing -y with its left at +x; the game takes it at a sixth
 of that. Its bones after the root are in the order of the rig every figure
-on foot keeps (Limb in Sources/NullmereModels/Person.swift), then its feet,
+on foot keeps (Limb in Sources/NullmereModels/Limbs.swift), then its feet,
 then any its kind adds. Pieces are tagged for the tiers (@1-5) and the
 variants (@saltborn) they are worn at; "!fine" only near.
 """

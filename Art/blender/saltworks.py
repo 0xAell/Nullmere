@@ -1,6 +1,6 @@
 """The Saltworks, where the black lake's brine is dried to moonsalt, its five
 levels the tiers of one file, each within a work's slot and facing +z
-(Sources/NullmereModels/Saltworks.swift, made again in Blender):
+(drawn by Works in Sources/NullmereModels/Works.swift):
 1. shallow pans in the shore mud, a crust of salt in each, a shaduf
    dipping brine from its trough, the salt-maker's hut under thatch, a
    heap of raked salt;

@@ -1,6 +1,6 @@
 """What moves through the world apart from companies, each a variant of one
-file, its origin and facing as the game has them (Props in
-Sources/NullmereModels/Props.swift):
+file, its origin and facing as the game has them (Prop in
+Sources/NullmereModels/Library.swift):
 - the arrow in flight, its middle at the origin, pointing along +z: a shaft
   of pale timber nocked at its tail, a head of steel, three vanes of linen;
 - the House's banner on its pole, on a footing of dark stone, a gilt

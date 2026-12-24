@@ -10,7 +10,7 @@ bones, then the body every person on foot shares (person.py) astride it.
 
 The rider is made seated at a man's height, his horse beneath him with its
 hooves below the ground, and the game lifts the whole of it as it reads it
-(riderLift, in Sources/NullmereModels/Art/Art.swift). Its bones are the
+(hooves, in Sources/NullmereModels/Art/Art.swift). Its bones are the
 rig every horse and rider keeps (Steed, in Sources/NullmereModels/Riders.swift),
 the 24 parts with the game's root that every figure's rig is held to: the
 rider's legs are carried by his seat and each hoof by its shin, their

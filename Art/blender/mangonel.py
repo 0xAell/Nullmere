@@ -16,7 +16,7 @@ The engine is the rig's `extra` bone, at the rig's root, so it stands where
 it is when its crewman falls; its wheels, arm and stone are bones after the
 body's, in the order the game names them (Engine, in
 Sources/NullmereModels/Engines.swift). Drawn a fifteenth shorter than a
-company's spearmen (mangonelScale, in Sources/NullmereModels/Art/Art.swift);
+company's spearmen (stockyScale, in Sources/NullmereModels/Art/Art.swift);
 its wheels turn once a march period and its crewman's stride is lengthened,
 so both hold the ground at the pace every company on foot keeps.
 """
