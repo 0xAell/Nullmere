@@ -3,7 +3,8 @@
 # has a newer one): each parses, and
 # no variable runs into a non-ASCII character: bash 3.2 reads an ellipsis
 # straight after a variable as part of its name. Brace the name instead.
-# The Python files are parsed too, without running them.
+# The Python files are parsed too, without running them, and the links
+# between the Markdown files are followed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 status=0
@@ -35,5 +36,8 @@ scripts/test-local-realm.sh || status=1
 python3 scripts/perf-check.py --self-test || status=1
 python3 scripts/coverage.py --self-test || status=1
 python3 scripts/crash-summary.py --self-test || status=1
+python3 scripts/check-links.py --self-test || status=1
+# The links between the Markdown files, and to their sections.
+python3 scripts/check-links.py || status=1
 [ "$status" = 0 ] && echo "The scripts read cleanly."
 exit "$status"

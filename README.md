@@ -104,8 +104,8 @@ agent or a human contributor. Run `make today` to pick a task for your
 tools and see its acceptance tests. The [quality targets](agents/README.md)
 explain what still needs a real device, a live realm or a group of players.
 
-`make check` validates the development board, shell scripts and locked
-native Rust tests without a server or Xcode. `swift test` covers the Swift
+`make check` validates the development board, scripts, links between the
+docs and locked native Rust tests without a server or Xcode. `swift test` covers the Swift
 packages. For a full playthrough
 against a disposable database, run `realm/check.sh` after
 [setting up the realm](docs/REALM.md). The

@@ -35,8 +35,8 @@ for SpacetimeDB setup and troubleshooting.
 
 Run the checks that match the files you touched:
 
-- `make check` — validates the development board, shell scripts and locked
-  native Rust tests (no server or Xcode required).
+- `make check` — validates the development board, scripts, links
+  between the docs and locked native Rust tests (no server or Xcode required).
 - `swift test` — runs the Swift package unit tests (and compiles Metal
   shaders on a Mac).
 - `realm/check.sh` — runs a full playthrough against a disposable local
