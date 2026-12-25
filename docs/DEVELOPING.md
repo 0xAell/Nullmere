@@ -233,6 +233,21 @@ build/models/samples.json models.png "light=night"`. Away from a Mac,
 `Tools/msl-check/check.sh <shader.metal>` parses Metal source with clang
 for its syntax, names and types.
 
+The tests can also keep what they draw and play, to be looked at and listened
+to after a change to the renderer, the cards or the synthesiser. Name a
+folder in `NULLMERE_KEEP_RENDERS`; it is made if it isn't there:
+
+```sh
+NULLMERE_KEEP_RENDERS=build/renders swift test --filter WorldRenderTests   # the world's frames, as PNG sheets
+NULLMERE_KEEP_RENDERS=build/renders swift test --filter LiveGameTests      # the cards and panels, as PNGs
+NULLMERE_KEEP_RENDERS=build/renders swift test --filter KeptSoundsTests    # the score, cues, fire and unquiet dead, as WAVs in sounds/
+```
+
+The frames and the cards need a Mac, and the frames a Metal device: without
+one, their tests are skipped. The `.thumb.b64` file beside
+each sheet of frames is a small JPEG in base64, which CI prints in its log.
+Without the variable, none of these files are written.
+
 ## The trailer
 
 The trailer is a minute and fifty-nine seconds of the game's own world at
