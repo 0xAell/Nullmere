@@ -7,8 +7,7 @@ import NullmereTestSupport
 /// The blackwood burning, heard from the view: as near as the view comes,
 /// the more of it alight about the view's middle the louder, from where it
 /// burns across the view, and from further back than the lake's lapping.
-/// How it sounds is held in NullmereSoundTests, the session hearing it in
-/// NullmereKitTests (`FireHeardTests`).
+/// How it sounds is held in NullmereSoundTests (`SynthTests`).
 final class FireSoundTests: XCTestCase {
     private static let state = TestWorld(seedText: "stage", houses: 4, radius: 12)
 

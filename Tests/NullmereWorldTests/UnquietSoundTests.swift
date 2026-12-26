@@ -7,8 +7,7 @@ import XCTest
 /// brighter their lights burn about the view's middle the louder, from where
 /// they lie across the view; a sound half heard, from no further back than
 /// the lake's lapping and only nearer the view's middle than fire. How it
-/// sounds is held in NullmereSoundTests, the session hearing it in
-/// NullmereKitTests (`UnquietHeardTests`).
+/// sounds is held in NullmereSoundTests (`SynthTests`).
 final class UnquietSoundTests: XCTestCase {
     private let field = Hex(3, -2)
 

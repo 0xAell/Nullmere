@@ -89,12 +89,12 @@ public struct FrontPress: Equatable, Sendable {
     }
 }
 
-/// A hold's walls answering a blow struck on their ward: the rules strike
-/// back at a company that strikes a ward from beside it, the harder the
-/// higher its walls (`GameState.strike(hold:with:)`); its bowmen loose a
-/// flight of arrows from the battlements that face the striker, a beat
-/// after the blow lands, one after another along the wall, coming down
-/// about the striker; from the keep's height where the hold has no walls.
+/// A hold's walls answering a blow struck on their ward: the rules
+/// strike back at a company that strikes a ward from beside it, the
+/// harder the higher its walls; its bowmen loose a flight of arrows
+/// from the battlements that face the striker, a beat after the blow
+/// lands, one after another along the wall, coming down about the
+/// striker; from the keep's height where the hold has no walls.
 extension WorldStage {
     /// How high on its walls, and on its keep, a hold's bowmen loose from.
     public static let wallWalk: Float = 0.24

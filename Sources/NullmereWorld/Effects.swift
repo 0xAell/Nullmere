@@ -448,16 +448,16 @@ public struct Happenings: Equatable, Sendable {
     public var finished: [Spot] = []
     /// Holds burning, as strongly as their wards are broken.
     public var blazes: [Spot] = []
-    /// The blackwood burning (`Wildfire`): a few spots to each tile
-    /// alight, each its own fire among the trees.
+    /// The blackwood burning (`WorldStage.woodFires(_:near:)`): a few spots
+    /// to each tile alight, each its own fire among the trees.
     public var woodFires: [Spot] = []
     /// Blackwood that has just caught alight, the fire leaping to it as the
     /// watch turned: when, and where; a tongue of flame flares up from it,
     /// embers flying, and its light flashes over the wood a moment.
     public var catching: [Spot] = []
-    /// Watchfires burning (`Watchfire`), each at the top of its brazier: a
-    /// tall flame, embers and a thread of smoke, and its light on the
-    /// ground about it.
+    /// Watchfires burning (`WorldStage.watchfires(_:)`), each at the top of
+    /// its brazier: a tall flame, embers and a thread of smoke, and its
+    /// light on the ground about it.
     public var watchfires: [Spot] = []
     /// How far a watchfire's light reaches on the ground: about the two
     /// tiles its House sees by it.

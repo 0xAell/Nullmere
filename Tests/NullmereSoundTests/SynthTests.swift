@@ -29,9 +29,9 @@ func rms<C: Collection>(_ x: C) -> Float where C.Element == Float {
 
 func decibels(_ level: Float) -> Float { 20 * log10(max(level, 1e-12)) }
 
-/// How strongly the night's air blows on a still night, as the Mac's
-/// session tells the sound (`GameSession.stillAir`, which this module
-/// can't see).
+/// How strongly the night's air blows on a still night in these tests, as
+/// `Synth.setAir(strength:pan:)` takes it: a whisper, where 1 is the night
+/// as ever.
 enum GameSessionStill {
     static let air: Float = 0.15
 }

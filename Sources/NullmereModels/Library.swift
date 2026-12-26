@@ -89,7 +89,7 @@ public enum ModelKey: Hashable, Sendable, CustomStringConvertible {
     /// its stones lit by the moon, at the ford's heart or above its bearer.
     case drownedCrown
     /// A crest's charge laid on the shield's face, in its tincture: one of
-    /// ten, in `Crest.Charge`'s order.
+    /// ten, numbered from 0 to 9.
     case crestCharge(Int)
     /// An alliance's hall, its roof, cone and banners in the alliance's
     /// colour.
